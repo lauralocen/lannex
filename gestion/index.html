@@ -192,6 +192,8 @@ const TIPOS=[["empresa","Empresa"],["particular","Particular"],["agencia","Agenc
 const ORIGENES=["Formulario web","WhatsApp","Instagram","Email","Recomendación","Agencia","Google","Otro"];
 const CAT_GASTO=["Materiales","Envases y packaging","Espacio / alquiler","Transporte","Publicidad","Web y herramientas","Gestoría e impuestos","Otros"];
 const CAT_MAT=["Bases","Aceites esenciales y aromas","Envases","Etiquetas","Packaging","Material de trabajo","Otros"];
+/* false = el programa trabaja sin IVA. Los documentos ya creados conservan el suyo. */
+const CON_IVA=false;
 const METODOS=["Transferencia","Bizum","Efectivo","Tarjeta"];
 
 /* Fiestas spa. En «material», cada línea es una cosa; si acaba en * se multiplica por el número de personas. */
@@ -330,7 +332,7 @@ function calc(t){
   const lineas=[{concepto:`${t.spa?"Fiesta spa · ":"Taller de "}${tallerName(t)} (${personas} personas${personas>reales?", mínimo":""} × ${eur(t.precioPersona)})`,cant:personas,precio:num(t.precioPersona),importe:base}];
   (t.extras||[]).forEach(x=>{if(!x.nombre)return;const cant=x.modo==="persona"?reales:num(x.cant||1);const imp=cant*num(x.precio);lineas.push({concepto:x.nombre+(x.modo==="persona"?` (${cant} × ${eur(x.precio)})`:""),cant,precio:num(x.precio),importe:imp})});
   const bruto=lineas.reduce((a,l)=>a+l.importe,0);const dto=num(t.descuento);
-  const ivaP=t.iva===""||t.iva==null?num(AJ.iva):num(t.iva);const neto=Math.max(0,bruto-dto);const base_imp=t.spa?neto/(1+ivaP/100):neto;const iva=t.spa?neto-base_imp:base_imp*ivaP/100;const total=base_imp+iva;
+  const ivaP=!CON_IVA?0:t.iva===""||t.iva==null?num(AJ.iva):num(t.iva);const neto=Math.max(0,bruto-dto);const base_imp=t.spa?neto/(1+ivaP/100):neto;const iva=t.spa?neto-base_imp:base_imp*ivaP/100;const total=base_imp+iva;
   const cobrado=(t.pagos||[]).reduce((a,p)=>a+num(p.importe),0);
   const coste=t.spa?reales*num(AJ.spa.opciones[t.spa]?.coste):personas*(t.talleres||[]).reduce((a,c)=>a+num(AJ.tarifas[c]?.coste),0);
   const gastos=D.gasto.filter(g=>g.tallerId===t.id).reduce((a,g)=>a+num(g.importe),0);
@@ -366,7 +368,7 @@ function vResumen(){
   const meta=num(AJ.meta);
   return ph(`Hola${USER&&USER!=="modo prueba"?", "+esc(nameOf(USER)):""}`,new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}),`<button class="btn" onclick="newTaller()">+ Nuevo taller</button><button class="btn o" onclick="newCliente()">+ Cliente</button>`)+
   `<div class="grid g4">
-    <div class="card kpi"><span class="lb">Facturación del mes</span><div class="v">${eur(fact)}</div>${meta?`<div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,fact/meta*100)}%"></i></div><div class="s">Meta ${eur(meta)}</div>`:`<div class="s">Talleres confirmados o hechos, sin IVA</div>`}</div>
+    <div class="card kpi"><span class="lb">Facturación del mes</span><div class="v">${eur(fact)}</div>${meta?`<div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,fact/meta*100)}%"></i></div><div class="s">Meta ${eur(meta)}</div>`:`<div class="s">Talleres confirmados o hechos</div>`}</div>
     <div class="card kpi"><span class="lb">Beneficio del mes</span><div class="v">${eur(fact-gastosMes-mes.reduce((a,t)=>a+calc(t).coste,0))}</div><div class="s">Facturación − gastos − coste de materiales</div></div>
     <div class="card kpi"><span class="lb">Por cobrar</span><div class="v">${eur(pendTot)}</div><div class="s">${pend.length} taller${pend.length===1?"":"es"} hecho${pend.length===1?"":"s"}</div></div>
     <div class="card kpi"><span class="lb">Contactos nuevos</span><div class="v">${leads.length}</div><div class="s">Sin presupuesto todavía</div></div>
@@ -433,7 +435,7 @@ function editTaller(id,clienteId){
    <div class="row">${AJ.equipo.map(p=>`<label class="ck"><input type="checkbox" name="equipo" data-multi="1" value="${esc(p)}" ${t.equipo?.includes(p)?"checked":""}> ${esc(p)}</label>`).join("")}</div>
    <label class="fl">Alergias o pieles sensibles<input name="alergias" value="${esc(t.alergias)}"></label>
    <div class="sec">Precio (fórmula: base + extras)</div>
-   <div class="three"><label class="fl">Precio por persona (€)<input name="precioPersona" id="t-pp" inputmode="decimal" value="${esc(t.precioPersona)}" oninput="updTot()"></label><label class="fl">Descuento (€)<input name="descuento" inputmode="decimal" value="${esc(t.descuento)}" oninput="updTot()"></label><label class="fl">IVA (%)<input name="iva" inputmode="decimal" value="${esc(t.iva)}" placeholder="${AJ.iva}" oninput="updTot()"></label></div>
+   <div class="three"><label class="fl">Precio por persona (€)<input name="precioPersona" id="t-pp" inputmode="decimal" value="${esc(t.precioPersona)}" oninput="updTot()"></label><label class="fl">Descuento (€)<input name="descuento" inputmode="decimal" value="${esc(t.descuento)}" oninput="updTot()"></label>${CON_IVA?`<label class="fl">IVA (%)<input name="iva" inputmode="decimal" value="${esc(t.iva)}" placeholder="${AJ.iva}" oninput="updTot()"></label>`:""}</div>
    <div class="lines" id="t-ex"></div>
    <div class="row"><select class="in" id="t-addex" style="max-width:280px"><option value="">+ Añadir extra…</option>${AJ.extras.map((x,i)=>`<option value="${i}">${esc(x.nombre)}</option>`).join("")}<option value="otro">Otro extra…</option></select></div>
    <div class="tot" id="t-tot"></div>
@@ -453,7 +455,7 @@ function drawEx(){
   updTot();
 }
 function updTot(){const f=readForm($("#tf"));const t={...window._T,...f,extras:window._T.extras};const c=calc(t);
-  $("#t-tot").innerHTML=`<span>Subtotal ${eur(c.bruto)}</span>${c.dto?`<span>Descuento −${eur(c.dto)}</span>`:""}<span>${t.spa?"IVA incluido · ":""}Base ${eur(c.base)} · IVA ${c.ivaP}% ${eur(c.iva)}</span><b>Total ${eur(c.total)}</b><span class="lb">Coste materiales aprox. ${eur(c.coste)} · ${c.base?Math.round((c.base-c.coste)/c.base*100):0}% margen</span>`}
+  $("#t-tot").innerHTML=`<span>Subtotal ${eur(c.bruto)}</span>${c.dto?`<span>Descuento −${eur(c.dto)}</span>`:""}${CON_IVA?`<span>${t.spa?"IVA incluido · ":""}Base ${eur(c.base)} · IVA ${c.ivaP}% ${eur(c.iva)}</span>`:""}<b>Total ${eur(c.total)}</b><span class="lb">Coste materiales aprox. ${eur(c.coste)} · ${c.base?Math.round((c.base-c.coste)/c.base*100):0}% margen</span>`}
 async function saveTaller(e){e.preventDefault();const f=readForm($("#tf"));const t={...window._T,...f,extras:window._T.extras.filter(x=>x.nombre)};
   if(t.estado==="presupuesto"&&!t.presuFecha)t.presuFecha=today();
   try{await save("taller",t)}catch(err){return}closeDr();toast("Taller guardado");renderNav();render();openTaller(t.id)}
@@ -484,7 +486,7 @@ function openTaller(id){
     </div>
    </div>
    <div class="card" style="margin-top:14px"><span class="lb">Importe</span>
-    <table>${k.lineas.map(l=>`<tr><td>${esc(l.concepto)}</td><td class="num">${eur(l.importe)}</td></tr>`).join("")}${k.dto?`<tr><td>Descuento</td><td class="num">−${eur(k.dto)}</td></tr>`:""}<tr><td>IVA ${k.ivaP}%${t.spa?" (incluido)":""}</td><td class="num">${eur(k.iva)}</td></tr><tr><td><b>Total</b></td><td class="num"><b>${eur(k.total)}</b></td></tr></table>
+    <table>${k.lineas.map(l=>`<tr><td>${esc(l.concepto)}</td><td class="num">${eur(l.importe)}</td></tr>`).join("")}${k.dto?`<tr><td>Descuento</td><td class="num">−${eur(k.dto)}</td></tr>`:""}${CON_IVA?`<tr><td>IVA ${k.ivaP}%${t.spa?" (incluido)":""}</td><td class="num">${eur(k.iva)}</td></tr>`:""}<tr><td><b>Total</b></td><td class="num"><b>${eur(k.total)}</b></td></tr></table>
     <div class="lb" style="margin-top:8px">Coste materiales aprox. ${eur(k.coste)}${k.gastos?` · Gastos del taller ${eur(k.gastos)}`:""} · Margen ${eur(k.margen)}</div>
    </div>
    <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><span class="lb">Cobros</span><span>Cobrado <b>${eur(k.cobrado)}</b> · Pendiente <b>${eur(k.pendiente)}</b></span></div>
@@ -529,9 +531,9 @@ function editFiesta(id,clienteId){
    <div class="two"><label class="fl">Lugar<input name="lugar" value="${esc(t.lugar)}" placeholder="Casa, local…"></label><label class="fl">Dirección<input name="direccion" value="${esc(t.direccion)}"></label></div>
    <div class="row">${AJ.equipo.map(p=>`<label class="ck"><input type="checkbox" name="equipo" data-multi="1" value="${esc(p)}" ${t.equipo?.includes(p)?"checked":""}> ${esc(p)}</label>`).join("")}</div>
    <label class="fl">Alergias o pieles sensibles<input name="alergias" value="${esc(t.alergias)}"></label>
-   <div class="sec">Precio (IVA incluido)</div>
+   <div class="sec">Precio${CON_IVA?" (IVA incluido)":""}</div>
    <div class="two"><label class="fl">Personas<input name="personas" inputmode="numeric" value="${esc(t.personas)}" oninput="updTot()"></label><label class="fl">Precio por persona (€)<input name="precioPersona" id="t-pp" inputmode="decimal" value="${esc(t.precioPersona)}" oninput="updTot()"></label></div>
-   <div class="two"><label class="fl">Descuento (€)<input name="descuento" inputmode="decimal" value="${esc(t.descuento)}" oninput="updTot()"></label><label class="fl">IVA (%)<input name="iva" inputmode="decimal" value="${esc(t.iva)}" placeholder="${AJ.iva}" oninput="updTot()"></label></div>
+   <div class="two"><label class="fl">Descuento (€)<input name="descuento" inputmode="decimal" value="${esc(t.descuento)}" oninput="updTot()"></label>${CON_IVA?`<label class="fl">IVA (%)<input name="iva" inputmode="decimal" value="${esc(t.iva)}" placeholder="${AJ.iva}" oninput="updTot()"></label>`:""}</div>
    ${num(AJ.spa.minimo)?`<p class="empty" style="margin:0">Si son menos de ${esc(AJ.spa.minimo)}, se cobra el mínimo de ${esc(AJ.spa.minimo)}.</p>`:""}
    <div class="lines" id="t-ex"></div>
    <div class="row"><select class="in" id="t-addex" style="max-width:280px"><option value="">+ Añadir extra…</option>${AJ.spa.extras.map((x,i)=>`<option value="${i}">${esc(x.nombre)}</option>`).join("")}<option value="otro">Otro extra…</option></select></div>
@@ -550,7 +552,7 @@ function spaFicha(t){const m=spaMat(t);const ok=t.mat||[];
 async function spaTog(id,i,on){const t=D.taller.find(x=>x.id===id);const m=spaMat(t);const k=m[i].k;t.mat=(t.mat||[]).filter(x=>x!==k);if(on)t.mat.push(k);$("#s-mc").textContent=`${m.filter(x=>t.mat.includes(x.k)).length} de ${m.length}`;await save("taller",t)}
 function editSpaAj(){const a=AJ.spa;
   openDr("Precios y material spa",`<form class="f" onsubmit="saveSpaAj(event)">
-   <p class="empty" style="margin:0">Precio por persona con IVA incluido. Los cambios valen para las fiestas nuevas; las ya creadas conservan su precio.</p>
+   <p class="empty" style="margin:0">Precio por persona${CON_IVA?" con IVA incluido":""}. Los cambios valen para las fiestas nuevas; las ya creadas conservan su precio.</p>
    ${SPA.map(([c,n])=>{const o=a.opciones[c];return `<div class="card f"><h2 style="margin:0">${n}</h2><div class="three"><label class="fl">Precio (€)<input name="${c}_precio" inputmode="decimal" value="${num(o.precio)?esc(o.precio):""}"></label><label class="fl">Coste material (€)<input name="${c}_coste" inputmode="decimal" value="${num(o.coste)?esc(o.coste):""}"></label><label class="fl">Duración (h)<input name="${c}_duracion" inputmode="decimal" value="${esc(o.duracion)}"></label></div><label class="fl">Material: una cosa por línea, con * al final si es una por persona<textarea name="${c}_material" style="min-height:130px">${esc(o.material)}</textarea></label></div>`}).join("")}
    <div class="card f"><h2 style="margin:0">Extras</h2>${a.extras.map((x,i)=>`<label class="fl">${esc(x.nombre)} (${x.modo==="persona"?"€ por persona":"€ precio fijo"})<input name="ex_${i}" inputmode="decimal" value="${num(x.precio)?esc(x.precio):""}"></label>`).join("")}<label class="fl">Mínimo de personas que se cobra<input name="minimo" inputmode="numeric" value="${esc(a.minimo)}"></label></div>
    <div class="row"><button class="btn">Guardar</button></div></form>`)}
@@ -577,7 +579,7 @@ async function makeDoc(id,tipo){const t=D.taller.find(x=>x.id===id);const c=clie
   if(!t.clienteId){toast("El taller no tiene cliente");return}
   if(tipo==="factura"&&(!c.nif&&c.tipo!=="particular")&&!confirm("Este cliente no tiene NIF/CIF. ¿Crear la factura igualmente?"))return;
   const d={tipo,numero:nextNum(tipo),fecha:today(),tallerId:id,clienteId:t.clienteId,cliente:{nombre:c.razon||c.nombre,nif:c.nif||"",direccion:c.direccion||"",email:c.email||"",telefono:c.telefono||""},
-    detalle:`${tallerName(t)}${t.fecha?" · "+fd(t.fecha,{day:"numeric",month:"long",year:"numeric"}):""}${t.lugar?" · "+t.lugar:""}`,lineas:k.lineas,descuento:k.dto,base:k.base,ivaP:k.ivaP,iva:k.iva,total:k.total,nota:tipo==="factura"?AJ.notaFactura:t.spa?SPA_NOTA:AJ.notaPresupuesto,ivaIncl:!!t.spa,emisor:structuredClone(AJ.empresa),validez:AJ.validez};
+    detalle:`${tallerName(t)}${t.fecha?" · "+fd(t.fecha,{day:"numeric",month:"long",year:"numeric"}):""}${t.lugar?" · "+t.lugar:""}`,lineas:k.lineas,descuento:k.dto,base:k.base,ivaP:k.ivaP,iva:k.iva,total:k.total,nota:tipo==="factura"?AJ.notaFactura:t.spa?SPA_NOTA:AJ.notaPresupuesto,ivaIncl:CON_IVA&&!!t.spa,emisor:structuredClone(AJ.empresa),validez:AJ.validez};
   await save("doc",d);
   if(tipo==="presupuesto"&&["lead"].includes(t.estado)){t.estado="presupuesto";t.presuFecha=today();await save("taller",t)}
   toast((tipo==="factura"?"Factura ":"Presupuesto ")+d.numero+" creado");renderNav();render();printDoc(d.id)}
@@ -588,7 +590,7 @@ function docHTML(d){const e=d.emisor||AJ.empresa;
    <div><div class="lb">Cliente</div><b>${esc(d.cliente.nombre)}</b>${d.cliente.nif?`<div>NIF/CIF: ${esc(d.cliente.nif)}</div>`:""}${d.cliente.direccion?`<div>${esc(d.cliente.direccion)}</div>`:""}${d.cliente.email?`<div>${esc(d.cliente.email)}</div>`:""}</div></div>
    <div style="margin-bottom:8px"><b>Concepto:</b> ${esc(d.detalle)}</div>
    <table><thead><tr><th>Descripción</th><th class="num">Importe${d.ivaIncl?" (IVA incl.)":""}</th></tr></thead><tbody>${d.lineas.map(l=>`<tr><td>${esc(l.concepto)}</td><td class="num">${eur(l.importe)}</td></tr>`).join("")}</tbody></table>
-   <div class="tt">${d.descuento?`<div><span>Descuento</span><span>−${eur(d.descuento)}</span></div>`:""}<div><span>Base imponible</span><span>${eur(d.base)}</span></div><div><span>IVA ${d.ivaP}%</span><span>${eur(d.iva)}</span></div><div class="g"><span>Total</span><span>${eur(d.total)}</span></div></div>
+   <div class="tt">${d.descuento?`<div><span>Descuento</span><span>−${eur(d.descuento)}</span></div>`:""}${num(d.ivaP)?`<div><span>Base imponible</span><span>${eur(d.base)}</span></div><div><span>IVA ${d.ivaP}%</span><span>${eur(d.iva)}</span></div>`:""}<div class="g"><span>Total</span><span>${eur(d.total)}</span></div></div>
    ${d.tipo==="factura"&&e.iban?`<div class="nt"><b>Forma de pago:</b> transferencia a ${esc(e.iban)}</div>`:""}
    <div class="nt">${esc(d.nota||"")}</div><div class="nt" style="margin-top:30px;text-align:center;color:#888">${esc(e.web)} · ${esc(e.email)} · ${esc(e.telefono)}</div></div>`}
 function printDoc(id){const d=D.doc.find(x=>x.id===id);if(!d)return;
@@ -599,7 +601,7 @@ let DF="todos";
 function vDocs(){const l=D.doc.filter(d=>DF==="todos"||d.tipo===DF).sort((a,b)=>(b.fecha+b.numero).localeCompare(a.fecha+a.numero));
   return ph("Presupuestos y facturas","Se crean desde cada taller. Puedes imprimirlos o guardarlos en PDF.")+
   `<div class="filters"><div class="chips">${[["todos","Todos"],["presupuesto","Presupuestos"],["factura","Facturas"]].map(([v,n])=>`<button class="chip ${DF===v?"on":""}" onclick="DF='${v}';render()">${n}</button>`).join("")}</div></div>
-  <div class="card tw"><table><thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th class="num">Base</th><th class="num">Total</th></tr></thead><tbody>${l.map(d=>`<tr class="cl" onclick="printDoc('${d.id}')"><td><b>${esc(d.numero)}</b></td><td>${fd(d.fecha)}</td><td>${esc(d.cliente.nombre)}</td><td class="num">${eur(d.base)}</td><td class="num">${eur(d.total)}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Todavía no hay documentos. Ábrelos desde un taller.</td></tr>`}</tbody></table></div>`}
+  <div class="card tw"><table><thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th>${CON_IVA?`<th class="num">Base</th>`:""}<th class="num">Total</th></tr></thead><tbody>${l.map(d=>`<tr class="cl" onclick="printDoc('${d.id}')"><td><b>${esc(d.numero)}</b></td><td>${fd(d.fecha)}</td><td>${esc(d.cliente.nombre)}</td>${CON_IVA?`<td class="num">${eur(d.base)}</td>`:""}<td class="num">${eur(d.total)}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Todavía no hay documentos. Ábrelos desde un taller.</td></tr>`}</tbody></table></div>`}
 
 /* ---------------- CALENDARIO ---------------- */
 let CM=today().slice(0,7);
@@ -671,8 +673,8 @@ function vFin(){
   const porTaller={};ts.forEach(t=>(t.spa?[tallerName(t)]:(t.talleres||[]).map(c=>TNAME[c])).forEach(c=>porTaller[c]=(porTaller[c]||0)+1));
   const porOrigen={};D.taller.filter(t=>inDe(t.spa)&&(inPeriod(t.fecha)||inPeriod(t._upd?.slice(0,10)))).forEach(t=>{const o=t.origen||cliente(t.clienteId)?.origen||"Sin indicar";porOrigen[o]=porOrigen[o]||{n:0,ok:0};porOrigen[o].n++;if(["confirmado","realizado"].includes(t.estado))porOrigen[o].ok++});
   const sel=`<select class="in" style="width:auto" aria-label="Qué cuentas" onchange="FP.de=this.value;render()">${opts([["talleres","Solo talleres"],["spa","Solo fiestas spa"],["todo","Todo junto"]],FP.de)}</select><select class="in" style="width:auto" onchange="FP.tipo=this.value;render()">${opts([["mes","Mes"],["trim","Trimestre"],["año","Año"],["todo","Todo"]],FP.tipo)}</select>${FP.tipo!=="todo"?`<input class="in" style="width:auto" type="month" value="${FP.v}" onchange="FP.v=this.value;render()">`:""}`;
-  return ph("Finanzas","Ingresos sin IVA por fecha del taller (confirmados y realizados).",sel+`<button class="btn o" onclick="exportCSV()">Exportar CSV</button><button class="btn" onclick="editGasto()">+ Gasto</button>`)+
-  `<div class="grid g4"><div class="card kpi"><span class="lb">Ingresos</span><div class="v">${eur(ing)}</div><div class="s">${ts.length} talleres · IVA repercutido ${eur(ivaR)}</div></div>
+  return ph("Finanzas","Ingresos por fecha del taller (confirmados y realizados).",sel+`<button class="btn o" onclick="exportCSV()">Exportar CSV</button><button class="btn" onclick="editGasto()">+ Gasto</button>`)+
+  `<div class="grid g4"><div class="card kpi"><span class="lb">Ingresos</span><div class="v">${eur(ing)}</div><div class="s">${ts.length} en el periodo${CON_IVA?" · IVA repercutido "+eur(ivaR):""}</div></div>
    <div class="card kpi"><span class="lb">Gastos</span><div class="v">${eur(gas)}</div><div class="s">${gs.length} apuntes</div></div>
    <div class="card kpi"><span class="lb">Coste materiales estimado</span><div class="v">${eur(coste)}</div><div class="s">Según el coste por persona de Ajustes</div></div>
    <div class="card kpi"><span class="lb">Resultado</span><div class="v" style="color:${ing-gas>=0?"var(--sage)":"var(--red)"}">${eur(ing-gas)}</div><div class="s">Ingresos − gastos · Cobrado en el periodo ${eur(cobT)}</div></div></div>
@@ -685,7 +687,7 @@ function vFin(){
   <div class="card tw" style="margin-top:14px"><h2>Gastos</h2><table><thead><tr><th>Fecha</th><th>Concepto</th><th class="hide-m">Categoría</th><th class="hide-m">Pagado por</th><th class="num">Importe</th></tr></thead><tbody>${gs.map(g=>`<tr class="cl" onclick="editGasto('${g.id}')"><td>${fd(g.fecha,{day:"numeric",month:"short"})}</td><td>${esc(g.concepto)}${g.tallerId?` <small class="lb">· taller</small>`:""}</td><td class="hide-m">${esc(g.categoria||"")}</td><td class="hide-m">${esc(g.pagadoPor||"")}${g.reembolsado?" ✓":""}</td><td class="num">${eur(g.importe)}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Sin gastos en este periodo.</td></tr>`}</tbody></table></div>`}
 function addGastoFor(tid){editGasto(null,tid)}
 function editGasto(id,tid,spa){const g=id?D.gasto.find(x=>x.id===id):{fecha:today(),tallerId:tid||"",categoria:"Materiales",pagadoPor:"Empresa",spa:!!spa};
-  openDr(id?"Editar gasto":"Nuevo gasto",`<form class="f" id="gf" onsubmit="saveGasto(event,'${id||""}')"><div class="two"><label class="fl">Concepto<input name="concepto" required value="${esc(g.concepto)}"></label><label class="fl">Importe (€, IVA incl.)<input name="importe" inputmode="decimal" required value="${esc(g.importe)}"></label></div>
+  openDr(id?"Editar gasto":"Nuevo gasto",`<form class="f" id="gf" onsubmit="saveGasto(event,'${id||""}')"><div class="two"><label class="fl">Concepto<input name="concepto" required value="${esc(g.concepto)}"></label><label class="fl">Importe (€)<input name="importe" inputmode="decimal" required value="${esc(g.importe)}"></label></div>
    <div class="three"><label class="fl">Fecha<input type="date" name="fecha" value="${esc(g.fecha)}"></label><label class="fl">Categoría<select name="categoria">${opts(CAT_GASTO,g.categoria)}</select></label><label class="fl">Pagado por<select name="pagadoPor">${opts(["Empresa",...AJ.equipo],g.pagadoPor)}</select></label></div>
    <div class="two"><label class="fl">Proveedor<select name="proveedorId">${opts(D.proveedor.map(p=>[p.id,p.nombre]),g.proveedorId,"—")}</select></label><label class="fl">Taller (opcional)<select name="tallerId">${opts(D.taller.map(t=>[t.id,(cliente(t.clienteId)?.nombre||"")+" · "+(t.fecha?fd(t.fecha,{day:"numeric",month:"short"}):"")]),g.tallerId,"—")}</select></label></div>
    <label class="ck"><input type="checkbox" name="spa" ${gastoSpa(g)?"checked":""}> Es de las fiestas spa</label>
@@ -694,9 +696,9 @@ function editGasto(id,tid,spa){const g=id?D.gasto.find(x=>x.id===id):{fecha:toda
    <div class="row" style="justify-content:space-between"><button class="btn">Guardar</button>${id?`<button type="button" class="btn o" style="color:var(--red);border-color:var(--red)" onclick="delGasto('${id}')">Eliminar</button>`:""}</div></form>`)}
 async function saveGasto(e,id){e.preventDefault();const f=readForm($("#gf"));f.importe=String(num(f.importe));const g=id?{...D.gasto.find(x=>x.id===id),...f}:f;await save("gasto",g);closeDr();toast("Gasto guardado");render()}
 async function delGasto(id){if(!confirm("¿Eliminar gasto?"))return;await del("gasto",id);closeDr();render()}
-function exportCSV(){const rows=[["Tipo","Fecha","Concepto","Cliente/Proveedor","Base","IVA","Total"]];
-  D.taller.filter(t=>inDe(t.spa)&&["confirmado","realizado"].includes(t.estado)&&inPeriod(t.fecha)).forEach(t=>{const c=calc(t);rows.push(["Ingreso",t.fecha,tallerName(t),cliente(t.clienteId)?.nombre||"",c.base.toFixed(2),c.iva.toFixed(2),c.total.toFixed(2)])});
-  D.gasto.filter(g=>inDe(gastoSpa(g))&&inPeriod(g.fecha)).forEach(g=>rows.push(["Gasto",g.fecha,g.concepto,D.proveedor.find(p=>p.id===g.proveedorId)?.nombre||"","","",num(g.importe).toFixed(2)]));
+function exportCSV(){const rows=[["Tipo","Fecha","Concepto","Cliente/Proveedor",...(CON_IVA?["Base","IVA"]:[]),"Total"]];
+  D.taller.filter(t=>inDe(t.spa)&&["confirmado","realizado"].includes(t.estado)&&inPeriod(t.fecha)).forEach(t=>{const c=calc(t);rows.push(["Ingreso",t.fecha,tallerName(t),cliente(t.clienteId)?.nombre||"",...(CON_IVA?[c.base.toFixed(2),c.iva.toFixed(2)]:[]),c.total.toFixed(2)])});
+  D.gasto.filter(g=>inDe(gastoSpa(g))&&inPeriod(g.fecha)).forEach(g=>rows.push(["Gasto",g.fecha,g.concepto,D.proveedor.find(p=>p.id===g.proveedorId)?.nombre||"",...(CON_IVA?["",""]:[]),num(g.importe).toFixed(2)]));
   const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=`lannex-finanzas-${FP.tipo==="todo"?"todo":FP.v}.csv`;a.click()}
 
 /* ---------------- MATERIALES ---------------- */
@@ -747,7 +749,7 @@ function calcBase(){const p=CALC.talleres.reduce((a,c)=>a+num(AJ.tarifas[c]?.[CA
 function calcRes(){const n=num(CALC.personas);const pp=num(CALC.precio);const base=n*pp;
   const ex=CALC.extras.filter(x=>x.on&&x.nombre).map(x=>{const c=x.modo==="persona"?n:num(x.cant||1);return {...x,c,venta:c*num(x.precio),gasto:c*num(x.coste)}});
   const exV=ex.reduce((a,x)=>a+x.venta,0),exC=ex.reduce((a,x)=>a+x.gasto,0);
-  const bruto=base+exV;const dto=bruto*num(CALC.dto)/100;const neto=bruto-dto;const iva=neto*num(CALC.iva)/100;
+  const bruto=base+exV;const dto=bruto*num(CALC.dto)/100;const neto=bruto-dto;const iva=CON_IVA?neto*num(CALC.iva)/100:0;
   const mat=n*num(CALC.coste);const fijos=num(CALC.desplazamiento)+num(CALC.espacio)+num(CALC.equipo)+num(CALC.otros);
   const costes=mat+exC+fijos;const ben=neto-costes;
   // precio por persona para llegar al margen objetivo (sobre la base sin IVA)
@@ -772,14 +774,14 @@ function vCalc(){if(!CALC)calcInit();const b=calcBase();if(CALC.auto){CALC.preci
    <div class="card f"><h2>Otros costes del día</h2>
     <div class="two"><label class="fl">Desplazamiento (€)<input inputmode="decimal" value="${esc(CALC.desplazamiento)}" oninput="CALC.desplazamiento=this.value;cU()"></label><label class="fl">Alquiler de espacio (€)<input inputmode="decimal" value="${esc(CALC.espacio)}" oninput="CALC.espacio=this.value;cU()"></label></div>
     <div class="two"><label class="fl">Pago a colaboradores (€)<input inputmode="decimal" value="${esc(CALC.equipo)}" oninput="CALC.equipo=this.value;cU()"></label><label class="fl">Otros (€)<input inputmode="decimal" value="${esc(CALC.otros)}" oninput="CALC.otros=this.value;cU()"></label></div>
-    <div class="three"><label class="fl">Descuento (%)<input inputmode="decimal" value="${esc(CALC.dto)}" oninput="CALC.dto=this.value;cU()"></label><label class="fl">IVA (%)<input inputmode="decimal" value="${esc(CALC.iva)}" oninput="CALC.iva=this.value;cU()"></label><label class="fl">Margen que queréis (%)<input inputmode="decimal" value="${esc(CALC.objetivo)}" oninput="CALC.objetivo=this.value;cU()"></label></div>
+    <div class="three"><label class="fl">Descuento (%)<input inputmode="decimal" value="${esc(CALC.dto)}" oninput="CALC.dto=this.value;cU()"></label>${CON_IVA?`<label class="fl">IVA (%)<input inputmode="decimal" value="${esc(CALC.iva)}" oninput="CALC.iva=this.value;cU()"></label>`:""}<label class="fl">Margen que queréis (%)<input inputmode="decimal" value="${esc(CALC.objetivo)}" oninput="CALC.objetivo=this.value;cU()"></label></div>
     <div><span class="fl" style="display:block;margin-bottom:6px">El beneficio se reparte entre</span><div class="chips">${[2,3].map(n=>`<button type="button" class="chip ${num(CALC.reparto||2)===n?"on":""}" onclick="CALC.reparto=${n};cR()">${n} personas</button>`).join("")}</div></div>
    </div>
   </div>
   <div class="card" id="c-res" style="position:sticky;top:20px"></div></div>`}
 function cU(){calcSave();const r=calcRes();const el=$("#c-res");if(!el)return;const row=(l,v,b)=>`<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${l}</span>${b?`<b>${v}</b>`:`<span>${v}</span>`}</div>`;
-  el.innerHTML=`<span class="lb">Precio para el cliente</span><div style="font:500 2.6rem var(--serif);margin:4px 0">${eur(r.total)}</div><div class="s" style="color:var(--muted);margin-bottom:12px">IVA incluido · ${r.n?eur(r.total/r.n):"—"} por persona</div>
-   ${row(`Taller (${r.n} × ${eur(r.pp)})`,eur(r.base))}${r.ex.map(x=>row(esc(x.nombre)+(x.modo==="persona"?` (${x.c} × ${eur(x.precio)})`:""),eur(x.venta))).join("")}${r.dto?row(`Descuento ${num(CALC.dto)}%`,"−"+eur(r.dto)):""}${row("Base sin IVA",eur(r.neto),1)}${row(`IVA ${num(CALC.iva)}%`,eur(r.iva))}
+  el.innerHTML=`<span class="lb">Precio para el cliente</span><div style="font:500 2.6rem var(--serif);margin:4px 0">${eur(r.total)}</div><div class="s" style="color:var(--muted);margin-bottom:12px">${CON_IVA?"IVA incluido · ":""}${r.n?eur(r.total/r.n):"—"} por persona</div>
+   ${row(`Taller (${r.n} × ${eur(r.pp)})`,eur(r.base))}${r.ex.map(x=>row(esc(x.nombre)+(x.modo==="persona"?` (${x.c} × ${eur(x.precio)})`:""),eur(x.venta))).join("")}${r.dto?row(`Descuento ${num(CALC.dto)}%`,"−"+eur(r.dto)):""}${CON_IVA?row("Base sin IVA",eur(r.neto),1)+row(`IVA ${num(CALC.iva)}%`,eur(r.iva)):row("Total",eur(r.neto),1)}
    <div class="lb" style="margin-top:18px">Lo que os cuesta</div>${row("Material del taller",eur(r.mat))}${r.exC?row("Material de los extras",eur(r.exC)):""}${r.fijos?row("Desplazamiento, espacio y otros",eur(r.fijos)):""}${row("Total costes",eur(r.costes),1)}
    <div style="margin-top:16px;padding:14px;border-radius:14px;background:${r.ben>=0?"var(--sage2)":"var(--red2)"}"><span class="lb">Beneficio</span><div style="font:500 2rem var(--serif)">${eur(r.ben)}</div><div style="font-size:.85rem">Margen ${Math.round(r.margen)}% · ${eur(r.ben/(num(CALC.reparto)||2))} para cada uno de los ${num(CALC.reparto)||2}</div></div>
    ${r.n?`<p style="font-size:.85rem;margin:12px 0 0">Para tener un <b>${num(CALC.objetivo)}% de margen</b>, el taller tendría que costar <b>${eur(r.sug)}</b> por persona. <a href="#" onclick="CALC.precio=${r.sug.toFixed(2)};CALC.auto=false;cR();return false">Usar este precio</a></p>`:""}
@@ -787,8 +789,8 @@ function cU(){calcSave();const r=calcRes();const el=$("#c-res");if(!el)return;co
 function cR(){render();cU()}
 function calcTog(c,on){CALC.talleres=on?[...new Set([...CALC.talleres,c])]:CALC.talleres.filter(x=>x!==c);CALC.auto=true;cR()}
 function calcReset(){localStorage.removeItem("lannex_calc");CALC=null;cR()}
-function calcCopy(){const r=calcRes();const t=CALC.talleres.map(c=>TNAME[c]).join(" + ");const txt=`Taller de ${t.toLowerCase()} para ${r.n} personas\n- Taller: ${r.n} × ${eur(r.pp)} = ${eur(r.base)}\n${r.ex.map(x=>`- ${x.nombre}: ${eur(x.venta)}`).join("\n")}${r.ex.length?"\n":""}${r.dto?`- Descuento: −${eur(r.dto)}\n`:""}Total: ${eur(r.neto)} + IVA (${eur(r.total)} IVA incluido)`;navigator.clipboard.writeText(txt).then(()=>toast("Resumen copiado"))}
-function calcToTaller(){const r=calcRes();window._calcPreset={tarifa:CALC.tarifa,talleres:[...CALC.talleres],personas:String(CALC.personas),precioPersona:String(num(CALC.precio)),iva:String(num(CALC.iva)),descuento:r.dto?r.dto.toFixed(2):"",extras:r.ex.map(x=>({nombre:x.nombre,modo:x.modo,precio:num(x.precio),cant:x.cant}))};newTaller()}
+function calcCopy(){const r=calcRes();const t=CALC.talleres.map(c=>TNAME[c]).join(" + ");const txt=`Taller de ${t.toLowerCase()} para ${r.n} personas\n- Taller: ${r.n} × ${eur(r.pp)} = ${eur(r.base)}\n${r.ex.map(x=>`- ${x.nombre}: ${eur(x.venta)}`).join("\n")}${r.ex.length?"\n":""}${r.dto?`- Descuento: −${eur(r.dto)}\n`:""}Total: ${CON_IVA?`${eur(r.neto)} + IVA (${eur(r.total)} IVA incluido)`:eur(r.total)}`;navigator.clipboard.writeText(txt).then(()=>toast("Resumen copiado"))}
+function calcToTaller(){const r=calcRes();window._calcPreset={tarifa:CALC.tarifa,talleres:[...CALC.talleres],personas:String(CALC.personas),precioPersona:String(num(CALC.precio)),iva:CON_IVA?String(num(CALC.iva)):"",descuento:r.dto?r.dto.toFixed(2):"",extras:r.ex.map(x=>({nombre:x.nombre,modo:x.modo,precio:num(x.precio),cant:x.cant}))};newTaller()}
 /* ---------------- AJUSTES ---------------- */
 function vAj(){const e=AJ.empresa;
   return ph("Ajustes","Precios, extras, datos de facturación y equipo.")+`<form class="f" id="af" onsubmit="saveAjustes(event)">
@@ -800,7 +802,7 @@ function vAj(){const e=AJ.empresa;
    <div class="two"><label class="fl">NIF<input name="e_nif" value="${esc(e.nif)}"></label><label class="fl">Dirección fiscal<input name="e_direccion" value="${esc(e.direccion)}"></label></div>
    <div class="three"><label class="fl">Email<input name="e_email" value="${esc(e.email)}"></label><label class="fl">Teléfono<input name="e_telefono" value="${esc(e.telefono)}"></label><label class="fl">Web<input name="e_web" value="${esc(e.web)}"></label></div>
    <label class="fl">IBAN (sale en las facturas)<input name="e_iban" value="${esc(e.iban)}"></label>
-   <div class="three"><label class="fl">IVA por defecto (%)<input name="iva" inputmode="decimal" value="${esc(AJ.iva)}"></label><label class="fl">Validez presupuesto (días)<input name="validez" inputmode="numeric" value="${esc(AJ.validez)}"></label><label class="fl">Meta de facturación mensual (€)<input name="meta" inputmode="decimal" value="${esc(AJ.meta)}"></label></div>
+   <div class="three">${CON_IVA?`<label class="fl">IVA por defecto (%)<input name="iva" inputmode="decimal" value="${esc(AJ.iva)}"></label>`:""}<label class="fl">Validez presupuesto (días)<input name="validez" inputmode="numeric" value="${esc(AJ.validez)}"></label><label class="fl">Meta de facturación mensual (€)<input name="meta" inputmode="decimal" value="${esc(AJ.meta)}"></label></div>
    <label class="fl">Nota al pie del presupuesto<textarea name="notaPresupuesto">${esc(AJ.notaPresupuesto)}</textarea></label>
    <label class="fl">Nota al pie de la factura<textarea name="notaFactura">${esc(AJ.notaFactura)}</textarea></label>
    <label class="fl">Equipo (separado por comas)<input name="equipo" value="${esc(AJ.equipo.join(", "))}"></label></div></div>
@@ -811,14 +813,14 @@ async function saveAjustes(e){e.preventDefault();const f=$("#af");const a=struct
   f.querySelectorAll("[data-t]").forEach(i=>{a.tarifas[i.dataset.t]=a.tarifas[i.dataset.t]||{};a.tarifas[i.dataset.t][i.dataset.k]=num(i.value)});
   const ex={};f.querySelectorAll("[data-x]").forEach(i=>{(ex[i.dataset.x]=ex[i.dataset.x]||{})[i.dataset.k]=i.dataset.k==="precio"?num(i.value):i.value.trim()});a.extras=Object.values(ex).filter(x=>x.nombre);
   const o=readForm(f);for(const k in o){if(k.startsWith("e_"))a.empresa[k.slice(2)]=o[k]}
-  a.iva=num(o.iva);a.validez=num(o.validez)||15;a.meta=num(o.meta);a.notaPresupuesto=o.notaPresupuesto;a.notaFactura=o.notaFactura;a.equipo=o.equipo.split(",").map(s=>s.trim()).filter(Boolean);
+  if(CON_IVA)a.iva=num(o.iva);a.validez=num(o.validez)||15;a.meta=num(o.meta);a.notaPresupuesto=o.notaPresupuesto;a.notaFactura=o.notaFactura;a.equipo=o.equipo.split(",").map(s=>s.trim()).filter(Boolean);
   await saveAj(a);render()}
 function backup(){const all=[];KINDS.forEach(k=>D[k].forEach(x=>{const {id,...data}=x;all.push({id,kind:k,data})}));const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(all,null,1)],{type:"application/json"}));a.download=`lannex-gestion-${today()}.json`;a.click()}
 async function restore(file){if(!file)return;if(!confirm("Se añadirán o sobrescribirán los datos con los del archivo. ¿Seguir?"))return;const rows=JSON.parse(await file.text());for(const r of rows){if(KINDS.includes(r.kind))await save(r.kind,{...r.data,id:r.id})}await loadAll();toast("Copia restaurada");renderNav();render()}
 
 /* ---------------- actualización automática ----------------
    Cambiar VERSION en cada publicación: quien tenga la página antigua la recarga sola. */
-const VERSION="2026-12-25-3";
+const VERSION="2026-12-25-4";
 async function checkVersion(){
   if(!location.protocol.startsWith("http")||$("#dr").classList.contains("open"))return;
   try{const t=await (await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"})).text();const v=(t.match(/const VERSION="([^"]+)"/)||[])[1];
