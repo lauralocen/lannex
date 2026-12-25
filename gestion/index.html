@@ -228,7 +228,7 @@ const DEF_AJUSTES={
     spa:{precio:27,coste:0,duracion:"1",material:SPA_MAT+"Arcilla para la mascarilla\nHilos y cuentas para la pulsera *"},
     neceser:{precio:30,coste:0,duracion:"1,5",material:SPA_MAT+"Arcilla para la mascarilla\nNeceseres de tela *\nPintura textil y pinceles"},
     cepillo:{precio:35,coste:0,duracion:"1,5",material:SPA_MAT+"Arcilla para la mascarilla\nCepillos de madera *\nPintura para madera y pinceles"},
-    mini:{precio:0,coste:0,duracion:"1,5",material:SPA_MAT+"Mascarilla suave\nPepino\nEsmaltes al agua\nHilos y cuentas para la pulsera *"},
+    mini:{precio:27,coste:0,duracion:"1,5",material:SPA_MAT+"Mascarilla suave\nPepino\nEsmaltes al agua\nHilos y cuentas para la pulsera *"},
     amigas:{precio:0,coste:0,duracion:"1,5",material:SPA_MAT+"Tres mascarillas para elegir\nParches de ojos *\nGua sha o rodillos\nTarjetas con su rutina *\nBebida para el brindis"}},
    extras:[{nombre:"Decoración de la mesa",modo:"fijo",precio:0},{nombre:"Catering y/o pastel",modo:"fijo",precio:0},{nombre:"Neceser",modo:"persona",precio:0},{nombre:"Lip oil o bálsamo con color",modo:"persona",precio:0},{nombre:"Desplazamiento",modo:"fijo",precio:0}]},
   notaPresupuesto:"Presupuesto sin compromiso. Para reservar la fecha os pedimos confirmación por escrito.\nIncluye materias primas, material de trabajo, envases estándar, guía del equipo y montaje y recogida.",
@@ -260,6 +260,7 @@ async function loadAll(){
   KINDS.forEach(k=>D[k]=[]);
   rows.forEach(r=>{if(D[r.kind])D[r.kind].push({...r.data,id:r.id})});
   const a=D.ajustes[0];if(a?.tarifas?.Lb&&!a.tarifas.Lo)a.tarifas.Lo={...a.tarifas.Lb};AJ=a?deepMerge(structuredClone(DEF_AJUSTES),a):structuredClone(DEF_AJUSTES);
+  if(!num(AJ.spa.opciones.mini.precio))AJ.spa.opciones.mini.precio=27;
 }
 function deepMerge(base,o){for(const k in o){if(o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k])&&base[k]&&typeof base[k]==="object")deepMerge(base[k],o[k]);else base[k]=o[k]}return base}
 function uid(){return (crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))}
@@ -817,7 +818,7 @@ async function restore(file){if(!file)return;if(!confirm("Se añadirán o sobres
 
 /* ---------------- actualización automática ----------------
    Cambiar VERSION en cada publicación: quien tenga la página antigua la recarga sola. */
-const VERSION="2026-12-25-2";
+const VERSION="2026-12-25-3";
 async function checkVersion(){
   if(!location.protocol.startsWith("http")||$("#dr").classList.contains("open"))return;
   try{const t=await (await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"})).text();const v=(t.match(/const VERSION="([^"]+)"/)||[])[1];
