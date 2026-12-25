@@ -37,6 +37,7 @@ a{color:var(--amber)}
 .side nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:10px;display:flex;gap:10px;align-items:center;font-size:.92rem;color:#D8D5DE}
 .side nav button:hover{background:#2A2932}.side nav button.on{background:#F6F3EE;color:var(--ink);font-weight:600}
 .side nav button .ct{margin-left:auto;font:500 .7rem var(--mono);background:var(--amber);color:#fff;border-radius:99px;padding:1px 7px}
+.side nav button.sub{margin-left:22px;padding:7px 12px;font-size:.86rem;border-left:1px solid #3A3843;border-radius:0 10px 10px 0}
 .side .foot{margin-top:auto;font-size:.8rem;color:#A9A6B0;padding:0 8px}.side .foot button{all:unset;cursor:pointer;text-decoration:underline}
 .top{display:none}
 main{padding:28px clamp(16px,3vw,40px) 80px;min-width:0}
@@ -96,6 +97,9 @@ label.fl{display:grid;gap:4px;font-size:.78rem;font-weight:600;color:var(--muted
 .cal .d.out{opacity:.4}.cal .d.today{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
 .cal .d .n{font:600 .8rem var(--mono)}.cal .ev{display:block;margin-top:3px;border-radius:6px;padding:2px 5px;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--amber)}
+.spa-o{display:grid;gap:4px;align-content:start}.spa-o .pr{font:500 1.7rem var(--serif)}
+.mat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-top:8px}
+.pasos{margin:8px 0 0;padding-left:20px;font-size:.9rem}.pasos li{margin:3px 0}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:.88rem;transition:transform .2s;z-index:60}
 #toast.show{transform:translateX(-50%)}
 #print{display:none}
@@ -107,7 +111,7 @@ label.fl{display:grid;gap:4px;font-size:.78rem;font-weight:600;color:var(--muted
  .ph h1{font-size:2rem}.f .two,.f .three{grid-template-columns:1fr}
  .lines .ln{grid-template-columns:minmax(0,1fr) 90px 56px 70px 24px}
  .cal .d{min-height:64px;font-size:.66rem;padding:4px}.tl{grid-template-columns:repeat(3,minmax(0,1fr))}
- .hide-m{display:none}
+ .hide-m{display:none}.mat{grid-template-columns:1fr}
  #calcgrid{grid-template-columns:1fr!important}#c-res{position:static!important}
  .lines .ln.cx{grid-template-columns:22px repeat(4,minmax(0,1fr)) 20px}.lines .ln.cx>:nth-child(2){grid-column:2/-1}.lines .ln.cx>:nth-child(3){grid-column:1/span 2}.lines .ln.cx{border-bottom:1px solid var(--line);padding-bottom:8px}
 }
@@ -179,6 +183,24 @@ const CAT_GASTO=["Materiales","Envases y packaging","Espacio / alquiler","Transp
 const CAT_MAT=["Bases","Aceites esenciales y aromas","Envases","Etiquetas","Packaging","Material de trabajo","Otros"];
 const METODOS=["Transferencia","Bizum","Efectivo","Tarjeta"];
 
+/* Fiestas spa. En «material», cada línea es una cosa; si acaba en * se multiplica por el número de personas. */
+const SPA_MAT="Batas (préstamo) *\nDiademas *\nLimpiador facial\nCrema hidratante\nPinceles de mascarilla *\nCuencos para la mascarilla\nToallas o esponjas para retirar *\nProtector de mesa\nAltavoz y música\n";
+const SPA_PASOS=["Bienvenida spa: bata de satén y diadema","Clase de skincare: limpiar, mascarilla e hidratar","Mascarilla de arcilla, que preparan ellas","Mientras actúa: ","Fuera mascarilla e hidratar","Fotos y fin"];
+const SPA=[
+  ["spa","Taller spa","10 a 16 años",SPA_PASOS.map((x,i)=>i===3?x+"pulsera de la amistad":x)],
+  ["neceser","Spa + neceser","10 a 16 años",SPA_PASOS.map((x,i)=>i===3?x+"pintan su neceser":x)],
+  ["cepillo","Spa + cepillo","10 a 16 años",SPA_PASOS.map((x,i)=>i===3?x+"pintan su cepillo de madera":x)],
+  ["mini","Mini spa","6 a 9 años",["Bienvenida de princesas: diadema, bata y música","«Somos esteticistas»: la rutina como un juego","Mascarilla por parejas, con pincel","Momento relax: pepino en los ojos, música y fotos","Fuera mascarilla y crema hidratante","Uñas con esmalte al agua","Pulsera de la amistad","Fin, justo para la merienda"]],
+  ["amigas","Spa entre amigas","A partir de 16 años",["Bienvenida: bata, diadema, bebida y música","Test de piel","Barra de mascarillas y parches de ojos","Momento cumpleañera","Fuera mascarilla e hidratar","Masaje facial con gua sha o rodillo, por parejas","Brindis final y foto de grupo"]]];
+const SPAN=Object.fromEntries(SPA.map(x=>[x[0],x]));
+const SPA_NOTA="Presupuesto sin compromiso. Para reservar la fecha os pedimos confirmación por escrito.\nIncluye los materiales de la actividad, bata en préstamo, montaje y recogida.\nNecesitamos mesa y sillas, agua cerca y, si son menores, un adulto responsable durante toda la fiesta. Avisadnos de alergias o pieles sensibles.";
+const SPA_MSG=[
+  {nombre:"Spa · Primera respuesta",texto:"¡Hola {nombre}! Gracias por escribirnos 😊 Para prepararos la fiesta spa, ¿nos dices la fecha, cuántas serán, qué edad tienen y en qué zona sería?"},
+  {nombre:"Spa · Propuesta",texto:"Hola {nombre}, para la fiesta ({taller}) del {fecha} para {personas} personas el total es de {total}. Llevamos todo el material, montamos y recogemos. ¿Os reservo la fecha?"},
+  {nombre:"Spa · Confirmación",texto:"¡Hecho, {nombre}! Fiesta confirmada ({taller}) el {fecha} a las {hora} en {lugar}, para {personas} personas. Necesitamos una mesa con sillas, agua cerca y un adulto responsable si son menores. Avísame, por favor, si alguna tiene alergias o la piel sensible."},
+  {nombre:"Spa · Recordatorio día antes",texto:"¡Hola {nombre}! Mañana nos vemos a las {hora} en {lugar} para la fiesta spa. ¿Seguís siendo {personas}? ¿Alguna alergia de última hora? ¡Qué ganas!"},
+  {nombre:"Spa · Después de la fiesta",texto:"¡Hola {nombre}! Gracias por la fiesta de ayer, espero que lo pasaran genial 💕 Si os apetece, nos ayudaría mucho una reseña o que nos etiquetéis en Instagram @fiestaspabarcelona."}];
+
 const DEF_AJUSTES={
   empresa:{nombre:"Lannex Lab",titular:"Cristina del Pilar Portillo Macho",nif:"",direccion:"",email:"lannexlab@gmail.com",telefono:"616 09 45 87",web:"lannexlab.com",iban:""},
   iva:21, validez:15, equipo:["Alex","Anna","Laura"], meta:0,
@@ -191,6 +213,13 @@ const DEF_AJUSTES={
     {nombre:"Segundo taller",modo:"persona",precio:0},
     {nombre:"Decoración de la mesa",modo:"fijo",precio:0},
     {nombre:"Desplazamiento",modo:"fijo",precio:0}],
+  spa:{minimo:6,opciones:{
+    spa:{precio:27,coste:0,duracion:"1",material:SPA_MAT+"Arcilla para la mascarilla\nHilos y cuentas para la pulsera *"},
+    neceser:{precio:30,coste:0,duracion:"1,5",material:SPA_MAT+"Arcilla para la mascarilla\nNeceseres de tela *\nPintura textil y pinceles"},
+    cepillo:{precio:35,coste:0,duracion:"1,5",material:SPA_MAT+"Arcilla para la mascarilla\nCepillos de madera *\nPintura para madera y pinceles"},
+    mini:{precio:0,coste:0,duracion:"1,5",material:SPA_MAT+"Mascarilla suave\nPepino\nEsmaltes al agua\nHilos y cuentas para la pulsera *"},
+    amigas:{precio:0,coste:0,duracion:"1,5",material:SPA_MAT+"Tres mascarillas para elegir\nParches de ojos *\nGua sha o rodillos\nTarjetas con su rutina *\nBebida para el brindis"}},
+   extras:[{nombre:"Decoración de la mesa",modo:"fijo",precio:0},{nombre:"Catering y/o pastel",modo:"fijo",precio:0},{nombre:"Neceser",modo:"persona",precio:0},{nombre:"Lip oil o bálsamo con color",modo:"persona",precio:0},{nombre:"Desplazamiento",modo:"fijo",precio:0}]},
   notaPresupuesto:"Presupuesto sin compromiso. Para reservar la fecha os pedimos confirmación por escrito.\nIncluye materias primas, material de trabajo, envases estándar, guía del equipo y montaje y recogida.",
   notaFactura:"Gracias por confiar en Lannex Lab.",
   plantillas:[
@@ -247,8 +276,10 @@ async function del(kind,id){
 /* ---------------- login ---------------- */
 async function doLogin(e){
   e.preventDefault();const err=document.getElementById("l-err");err.style.display="none";
-  const {error}=await sb.auth.signInWithPassword({email:val("l-email"),password:val("l-pass")});
-  if(error){err.textContent="Email o contraseña incorrectos";err.style.display="block";return}
+  const {error}=await sb.auth.signInWithPassword({email:val("l-email"),password:document.getElementById("l-pass").value});
+  if(error){const m=(error.message||"")+" "+(error.code||"");
+    err.textContent=/invalid login|invalid_credentials/i.test(m)?"Email o contraseña incorrectos":/not confirmed/i.test(m)?"Este email está sin confirmar en Supabase.":/fetch|network|load failed/i.test(m)||error.status>=500||!error.status?"No se puede conectar con la base de datos. Puede estar pausada en Supabase o fallar tu conexión.":"No se ha podido entrar: "+error.message;
+    err.style.display="block";return}
   start();
 }
 async function logout(){if(sb)await sb.auth.signOut();location.reload()}
@@ -273,7 +304,8 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");cl
 function opts(list,sel,empty){return (empty!==undefined?`<option value="">${empty}</option>`:"")+list.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(sel??"")?"selected":""}>${esc(l)}</option>`}).join("")}
 function readForm(root){const o={};root.querySelectorAll("[name]").forEach(e=>{if(e.type==="checkbox"){if(e.dataset.multi){(o[e.name]=o[e.name]||[]);if(e.checked)o[e.name].push(e.value)}else o[e.name]=e.checked}else o[e.name]=e.value.trim()});return o}
 function cliente(id){return D.cliente.find(c=>c.id===id)}
-function tallerName(t){return (t.talleres||[]).map(c=>TNAME[c]).join(" + ")||"Taller"}
+function tallerName(t){if(t.spa)return SPAN[t.spa]?.[1]||"Fiesta spa";return (t.talleres||[]).map(c=>TNAME[c]).join(" + ")||"Taller"}
+function gastoSpa(g){return !!g.spa||!!D.taller.find(t=>t.id===g.tallerId)?.spa}
 function phoneIntl(p){let d=String(p||"").replace(/\D/g,"");if(!d)return"";if(d.length===9)d="34"+d;return d}
 function openDr(t,html){$("#dr-t").innerHTML=t;$("#dr-b").innerHTML=html;$("#dr").classList.add("open");$("#ov").classList.add("open");$("#dr-b").scrollTop=0}
 function closeDr(){$("#dr").classList.remove("open");$("#ov").classList.remove("open")}
@@ -282,13 +314,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDr()});
 
 /* ---------------- cálculos ---------------- */
 function calc(t){
-  const personas=num(t.personas);const base=personas*num(t.precioPersona);
-  const lineas=[{concepto:`Taller de ${tallerName(t)} (${personas} personas × ${eur(t.precioPersona)})`,cant:personas,precio:num(t.precioPersona),importe:base}];
-  (t.extras||[]).forEach(x=>{if(!x.nombre)return;const cant=x.modo==="persona"?personas:num(x.cant||1);const imp=cant*num(x.precio);lineas.push({concepto:x.nombre+(x.modo==="persona"?` (${cant} × ${eur(x.precio)})`:""),cant,precio:num(x.precio),importe:imp})});
-  const bruto=lineas.reduce((a,l)=>a+l.importe,0);const dto=num(t.descuento);const base_imp=Math.max(0,bruto-dto);
-  const ivaP=t.iva===""||t.iva==null?num(AJ.iva):num(t.iva);const iva=base_imp*ivaP/100;const total=base_imp+iva;
+  const reales=num(t.personas);const personas=t.spa&&reales>0?Math.max(reales,num(AJ.spa.minimo)):reales;const base=personas*num(t.precioPersona);
+  const lineas=[{concepto:`${t.spa?"Fiesta spa · ":"Taller de "}${tallerName(t)} (${personas} personas${personas>reales?", mínimo":""} × ${eur(t.precioPersona)})`,cant:personas,precio:num(t.precioPersona),importe:base}];
+  (t.extras||[]).forEach(x=>{if(!x.nombre)return;const cant=x.modo==="persona"?reales:num(x.cant||1);const imp=cant*num(x.precio);lineas.push({concepto:x.nombre+(x.modo==="persona"?` (${cant} × ${eur(x.precio)})`:""),cant,precio:num(x.precio),importe:imp})});
+  const bruto=lineas.reduce((a,l)=>a+l.importe,0);const dto=num(t.descuento);
+  const ivaP=t.iva===""||t.iva==null?num(AJ.iva):num(t.iva);const neto=Math.max(0,bruto-dto);const base_imp=t.spa?neto/(1+ivaP/100):neto;const iva=t.spa?neto-base_imp:base_imp*ivaP/100;const total=base_imp+iva;
   const cobrado=(t.pagos||[]).reduce((a,p)=>a+num(p.importe),0);
-  const coste=personas*(t.talleres||[]).reduce((a,c)=>a+num(AJ.tarifas[c]?.coste),0);
+  const coste=t.spa?reales*num(AJ.spa.opciones[t.spa]?.coste):personas*(t.talleres||[]).reduce((a,c)=>a+num(AJ.tarifas[c]?.coste),0);
   const gastos=D.gasto.filter(g=>g.tallerId===t.id).reduce((a,g)=>a+num(g.importe),0);
   return {lineas,bruto,dto,base:base_imp,ivaP,iva,total,cobrado,pendiente:Math.max(0,total-cobrado),coste,gastos,margen:base_imp-coste-gastos};
 }
@@ -296,14 +328,14 @@ function payTag(t){if(t.estado==="perdido"||t.estado==="lead")return"";const c=c
 function stTag(e){return `<span class="tag t-${e}">${ENAME[e]||e}</span>`}
 
 /* ---------------- navegación ---------------- */
-const NAV=[["resumen","Resumen","◎"],["talleres","Talleres","⚗"],["calendario","Calendario","▦"],["clientes","Clientes","☺"],["tareas","Seguimientos","✓"],["calculadora","Calculadora","±"],["documentos","Presupuestos y facturas","▤"],["finanzas","Finanzas","€"],["materiales","Materiales","⬡"],["proveedores","Proveedores","⇄"],["plantillas","Mensajes","✉"],["ajustes","Ajustes","⚙"]];
+const NAV=[["resumen","Resumen","◎"],["talleres","Talleres","⚗"],["fiestas","Fiestas spa","✿","sub"],["calendario","Calendario","▦"],["clientes","Clientes","☺"],["tareas","Seguimientos","✓"],["calculadora","Calculadora","±"],["documentos","Presupuestos y facturas","▤"],["finanzas","Finanzas","€"],["materiales","Materiales","⬡"],["proveedores","Proveedores","⇄"],["plantillas","Mensajes","✉"],["ajustes","Ajustes","⚙"]];
 let ROUTE="resumen";
 function go(r){if(!NAV.find(n=>n[0]===r))r="resumen";ROUTE=r;history.replaceState(null,"","#"+r);renderNav();$("#side").classList.remove("open");render();window.scrollTo(0,0)}
 function renderNav(){
-  const cnt={tareas:pendTareas().length,materiales:D.material.filter(m=>num(m.stock)<=num(m.minimo)&&m.minimo!=="").length,talleres:D.taller.filter(t=>t.estado==="lead").length};
-  $("#nav").innerHTML=NAV.map(([id,l,i])=>`<button class="${ROUTE===id?"on":""}" onclick="go('${id}')"><span style="width:18px;text-align:center">${i}</span>${l}${cnt[id]?`<span class="ct">${cnt[id]}</span>`:""}</button>`).join("");
+  const cnt={tareas:pendTareas().length,materiales:D.material.filter(m=>num(m.stock)<=num(m.minimo)&&m.minimo!=="").length,talleres:D.taller.filter(t=>!t.spa&&t.estado==="lead").length,fiestas:D.taller.filter(t=>t.spa&&t.estado==="lead").length};
+  $("#nav").innerHTML=NAV.map(([id,l,i,sub])=>`<button class="${sub||""} ${ROUTE===id?"on":""}" onclick="go('${id}')"><span style="width:18px;text-align:center">${i}</span>${l}${cnt[id]?`<span class="ct">${cnt[id]}</span>`:""}</button>`).join("");
 }
-function render(){const f={resumen:vResumen,talleres:vTalleres,calendario:vCal,clientes:vClientes,tareas:vTareas,documentos:vDocs,calculadora:vCalc,finanzas:vFin,materiales:vMat,proveedores:vProv,plantillas:vPlant,ajustes:vAj}[ROUTE];$("#main").innerHTML=(DEMO?`<div class="demo"><b>Modo prueba.</b> Los datos se guardan solo en este navegador. Cuando conectemos la base de datos, los tres veréis lo mismo desde cualquier dispositivo.</div>`:"")+f();if(ROUTE==="calculadora")cU()}
+function render(){const f={resumen:vResumen,talleres:vTalleres,fiestas:vFiestas,calendario:vCal,clientes:vClientes,tareas:vTareas,documentos:vDocs,calculadora:vCalc,finanzas:vFin,materiales:vMat,proveedores:vProv,plantillas:vPlant,ajustes:vAj}[ROUTE];$("#main").innerHTML=(DEMO?`<div class="demo"><b>Modo prueba.</b> Los datos se guardan solo en este navegador. Cuando conectemos la base de datos, los tres veréis lo mismo desde cualquier dispositivo.</div>`:"")+f();if(ROUTE==="calculadora")cU()}
 function ph(t,p,acts){return `<div class="ph"><div><h1>${t}</h1>${p?`<p>${p}</p>`:""}</div><div class="row">${acts||""}</div></div>`}
 
 /* ---------------- RESUMEN ---------------- */
@@ -313,10 +345,10 @@ function vResumen(){
   const prox=D.taller.filter(t=>["confirmado","presupuesto"].includes(t.estado)&&t.fecha>=hoy).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
   const leads=D.taller.filter(t=>t.estado==="lead");
   const segu=D.taller.filter(t=>t.estado==="presupuesto"&&daysTo(t.presuFecha||t._upd?.slice(0,10))<=-3);
-  const mes=D.taller.filter(t=>t.fecha?.startsWith(ym)&&["confirmado","realizado"].includes(t.estado));
+  const mes=D.taller.filter(t=>!t.spa&&t.fecha?.startsWith(ym)&&["confirmado","realizado"].includes(t.estado));
   const fact=mes.reduce((a,t)=>a+calc(t).base,0);
-  const gastosMes=D.gasto.filter(g=>g.fecha?.startsWith(ym)).reduce((a,g)=>a+num(g.importe),0);
-  const pend=D.taller.filter(t=>t.estado==="realizado"&&calc(t).pendiente>0.009);
+  const gastosMes=D.gasto.filter(g=>!gastoSpa(g)&&g.fecha?.startsWith(ym)).reduce((a,g)=>a+num(g.importe),0);
+  const pend=D.taller.filter(t=>!t.spa&&t.estado==="realizado"&&calc(t).pendiente>0.009);
   const pendTot=pend.reduce((a,t)=>a+calc(t).pendiente,0);
   const stock=D.material.filter(m=>m.minimo!==""&&num(m.stock)<=num(m.minimo));
   const tareas=pendTareas();
@@ -349,12 +381,12 @@ function tRow(t){const c=cliente(t.clienteId);const d=t.fecha?new Date(t.fecha+"
 /* ---------------- TALLERES ---------------- */
 let TF={estado:"activos",q:""};
 function vTalleres(){
-  let l=[...D.taller];
+  const T=D.taller.filter(t=>!t.spa);let l=[...T];
   if(TF.estado==="activos")l=l.filter(t=>!["realizado","perdido"].includes(t.estado));else if(TF.estado!=="todos")l=l.filter(t=>t.estado===TF.estado);
   if(TF.q){const q=TF.q.toLowerCase();l=l.filter(t=>(cliente(t.clienteId)?.nombre+" "+t.ocasion+" "+t.lugar+" "+tallerName(t)).toLowerCase().includes(q))}
   l.sort((a,b)=>(TF.estado==="realizado"?-1:1)*String(a.fecha||"9").localeCompare(String(b.fecha||"9")));
   return ph("Talleres","Cada solicitud, presupuesto y taller confirmado.",`<button class="btn" onclick="newTaller()">+ Nuevo taller</button>`)+
-  `<div class="filters"><div class="chips">${[["activos","En curso"],...ESTADOS,["todos","Todos"]].map(([v,n])=>`<button class="chip ${TF.estado===v?"on":""}" onclick="TF.estado='${v}';render()">${n} <small>${v==="activos"?D.taller.filter(t=>!["realizado","perdido"].includes(t.estado)).length:v==="todos"?D.taller.length:D.taller.filter(t=>t.estado===v).length}</small></button>`).join("")}</div>
+  `<div class="filters"><div class="chips">${[["activos","En curso"],...ESTADOS,["todos","Todos"]].map(([v,n])=>`<button class="chip ${TF.estado===v?"on":""}" onclick="TF.estado='${v}';render()">${n} <small>${v==="activos"?T.filter(t=>!["realizado","perdido"].includes(t.estado)).length:v==="todos"?T.length:T.filter(t=>t.estado===v).length}</small></button>`).join("")}</div>
   <input placeholder="Buscar…" value="${esc(TF.q)}" oninput="TF.q=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const i=document.querySelector('.filters input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"></div>
   <div class="card tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Taller</th><th class="hide-m">Pers.</th><th>Estado</th><th class="num">Total</th><th class="hide-m">Cobro</th></tr></thead><tbody>
   ${l.map(t=>{const c=calc(t);return `<tr class="cl" onclick="openTaller('${t.id}')"><td>${t.fecha?fd(t.fecha,{day:"numeric",month:"short"}):"—"}${t.hora?`<br><small>${esc(t.hora)}</small>`:""}</td><td><b>${esc(cliente(t.clienteId)?.nombre||"—")}</b><br><small>${esc(t.ocasion||"")}</small></td><td>${esc(tallerName(t))}</td><td class="hide-m">${t.personas||""}</td><td>${stTag(t.estado)}</td><td class="num">${eur(c.total)}</td><td class="hide-m">${payTag(t)}</td></tr>`}).join("")||`<tr><td colspan="7" class="empty">No hay talleres aquí.</td></tr>`}
@@ -362,6 +394,7 @@ function vTalleres(){
 }
 function newTaller(clienteId){editTaller(null,clienteId)}
 function editTaller(id,clienteId){
+  if(id&&D.taller.find(x=>x.id===id)?.spa)return editFiesta(id);
   const t=id?structuredClone(D.taller.find(x=>x.id===id)):{estado:"lead",tarifa:"particular",clienteId:clienteId||"",talleres:["Pf"],personas:"",extras:[],pagos:[],equipo:[],iva:"",origen:""};
   if(!id&&window._calcPreset){Object.assign(t,window._calcPreset);window._calcPreset=null}
   if(!id&&clienteId){const c=cliente(clienteId);if(c)t.tarifa=c.tipo==="particular"?"particular":"empresa"}
@@ -370,7 +403,7 @@ function editTaller(id,clienteId){
   openDr(id?"Editar taller":"Nuevo taller",`<form class="f" id="tf" onsubmit="saveTaller(event)">
    <div class="two"><label class="fl">Cliente<select name="clienteId" required>${opts(D.cliente.map(c=>[c.id,c.nombre]).sort((a,b)=>a[1].localeCompare(b[1])),t.clienteId,"Elige cliente…")}</select></label>
    <label class="fl">&nbsp;<button type="button" class="btn o" onclick="quickCliente()">+ Cliente nuevo</button></label></div>
-   <div id="qc" class="card" style="display:none;background:#fff"><div class="f"><span class="lb">Cliente nuevo</span><div class="two"><label class="fl">Nombre<input id="qc-n"></label><label class="fl">Tipo<select id="qc-t">${opts(TIPOS,"empresa")}</select></label></div><div class="two"><label class="fl">Teléfono<input id="qc-tel" type="tel"></label><label class="fl">Email<input id="qc-em" type="email"></label></div><div class="row"><button type="button" class="btn s" onclick="saveQuick()">Crear cliente</button><button type="button" class="btn s o" onclick="$('#qc').style.display='none'">Cancelar</button></div></div></div>
+   ${qcHTML("empresa")}
    <div class="two"><label class="fl">Ocasión<select name="ocasion">${opts(OCASIONES,t.ocasion,"—")}</select></label><label class="fl">Estado<select name="estado">${opts(ESTADOS,t.estado)}</select></label></div>
    <div class="sec">Talleres</div>
    <div class="tl">${TALLERES.map(([c,n,k])=>`<label class="${k==="c"?"c":""}"><input type="checkbox" name="talleres" data-multi="1" value="${c}" ${t.talleres?.includes(c)?"checked":""} onchange="repriceT()"><b>${c}</b>${n}</label>`).join("")}</div>
@@ -392,6 +425,7 @@ function editTaller(id,clienteId){
   $("#t-addex").onchange=e=>{const v=e.target.value;if(v==="")return;const x=v==="otro"?{nombre:"",modo:"fijo",precio:0,cant:1}:{...AJ.extras[v],cant:1};window._T.extras.push(x);e.target.value="";drawEx()};
   drawEx();
 }
+function qcHTML(tipo){return `<div id="qc" class="card" style="display:none;background:#fff"><div class="f"><span class="lb">Cliente nuevo</span><div class="two"><label class="fl">Nombre<input id="qc-n"></label><label class="fl">Tipo<select id="qc-t">${opts(TIPOS,tipo)}</select></label></div><div class="two"><label class="fl">Teléfono<input id="qc-tel" type="tel"></label><label class="fl">Email<input id="qc-em" type="email"></label></div><div class="row"><button type="button" class="btn s" onclick="saveQuick()">Crear cliente</button><button type="button" class="btn s o" onclick="$('#qc').style.display='none'">Cancelar</button></div></div></div>`}
 function suggestPrice(t){return (t.talleres||[]).reduce((a,c)=>a+num(AJ.tarifas[c]?.[t.tarifa||"particular"]),0)||""}
 function repriceT(force){const f=readForm($("#tf"));const t={...window._T,...f};const p=suggestPrice(t);const pp=$("#t-pp");if(force||!pp.value||pp.dataset.auto!=="0"){pp.value=p;}updTot()}
 document.addEventListener("input",e=>{if(e.target.id==="t-pp")e.target.dataset.auto="0"});
@@ -401,7 +435,7 @@ function drawEx(){
   updTot();
 }
 function updTot(){const f=readForm($("#tf"));const t={...window._T,...f,extras:window._T.extras};const c=calc(t);
-  $("#t-tot").innerHTML=`<span>Subtotal ${eur(c.bruto)}</span>${c.dto?`<span>Descuento −${eur(c.dto)}</span>`:""}<span>Base ${eur(c.base)} · IVA ${c.ivaP}% ${eur(c.iva)}</span><b>Total ${eur(c.total)}</b><span class="lb">Coste materiales aprox. ${eur(c.coste)} · ${c.base?Math.round((c.base-c.coste)/c.base*100):0}% margen</span>`}
+  $("#t-tot").innerHTML=`<span>Subtotal ${eur(c.bruto)}</span>${c.dto?`<span>Descuento −${eur(c.dto)}</span>`:""}<span>${t.spa?"IVA incluido · ":""}Base ${eur(c.base)} · IVA ${c.ivaP}% ${eur(c.iva)}</span><b>Total ${eur(c.total)}</b><span class="lb">Coste materiales aprox. ${eur(c.coste)} · ${c.base?Math.round((c.base-c.coste)/c.base*100):0}% margen</span>`}
 async function saveTaller(e){e.preventDefault();const f=readForm($("#tf"));const t={...window._T,...f,extras:window._T.extras.filter(x=>x.nombre)};
   if(t.estado==="presupuesto"&&!t.presuFecha)t.presuFecha=today();
   try{await save("taller",t)}catch(err){return}closeDr();toast("Taller guardado");renderNav();render();openTaller(t.id)}
@@ -410,16 +444,16 @@ function quickCliente(){$("#qc").style.display="block";$("#qc-n").focus()}
 async function saveQuick(){const n=val("qc-n");if(!n){toast("Pon el nombre");return}const tipo=$("#qc-t").value;
   let c;try{c=await save("cliente",{nombre:n,tipo,telefono:val("qc-tel"),email:val("qc-em"),fecha:today()})}catch(e){return}
   const sel=$("#tf select[name=clienteId]");sel.insertAdjacentHTML("beforeend",`<option value="${c.id}">${esc(n)}</option>`);sel.value=c.id;
-  $("#tf select[name=tarifa]").value=tipo==="particular"?"particular":"empresa";$("#qc").style.display="none";repriceT(true);toast("Cliente creado")}
+  $("#qc").style.display="none";if($("#tf select[name=tarifa]")){$("#tf select[name=tarifa]").value=tipo==="particular"?"particular":"empresa";repriceT(true)}toast("Cliente creado")}
 
 function openTaller(id){
   const t=D.taller.find(x=>x.id===id);if(!t)return;const c=cliente(t.clienteId)||{};const k=calc(t);
   const docs=D.doc.filter(d=>d.tallerId===id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  const chk=[["chkMaterial","Material preparado"],["chkConfirmacion","Confirmación enviada"],["chkRecordatorio","Recordatorio día antes"],["chkResena","Reseña pedida"],["chkFotos","Fotos para redes"]];
+  const chk=[["chkMaterial","Material preparado"],["chkConfirmacion","Confirmación enviada"],...(t.spa?[["chkAlergias","Declaración de alergias recibida"]]:[]),["chkRecordatorio","Recordatorio día antes"],["chkResena","Reseña pedida"],["chkFotos","Fotos para redes"]];
   openDr(`${esc(c.nombre||"Taller")}`,`
    <div class="row" style="margin-bottom:14px">${stTag(t.estado)} ${payTag(t)} <span class="tag">${esc(t.ocasion||"")}</span></div>
    <div class="grid g2">
-    <div class="card"><span class="lb">Taller</span><h2 style="margin:4px 0">${esc(tallerName(t))}</h2>
+    <div class="card"><span class="lb">${t.spa?"Fiesta spa":"Taller"}</span><h2 style="margin:4px 0">${esc(tallerName(t))}</h2>${t.cumple||t.edad?`<div><b>${esc(t.cumple||"Cumpleañera")}</b>${t.edad?" · "+esc(t.edad)+" años":""}</div>`:""}
       <div>${t.fecha?fd(t.fecha,{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Fecha por definir"}${t.hora?" · "+esc(t.hora):""}${t.duracion?" · "+esc(t.duracion)+" h":""}</div>
       <div>${esc(t.lugar||"")}${t.direccion?`<br><a target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(t.direccion)}">${esc(t.direccion)}</a>`:""}</div>
       <div style="margin-top:6px">${t.personas||"?"} personas${(t.equipo||[]).length?" · Equipo: "+t.equipo.join(", "):""}</div>
@@ -432,13 +466,14 @@ function openTaller(id){
     </div>
    </div>
    <div class="card" style="margin-top:14px"><span class="lb">Importe</span>
-    <table>${k.lineas.map(l=>`<tr><td>${esc(l.concepto)}</td><td class="num">${eur(l.importe)}</td></tr>`).join("")}${k.dto?`<tr><td>Descuento</td><td class="num">−${eur(k.dto)}</td></tr>`:""}<tr><td>IVA ${k.ivaP}%</td><td class="num">${eur(k.iva)}</td></tr><tr><td><b>Total</b></td><td class="num"><b>${eur(k.total)}</b></td></tr></table>
+    <table>${k.lineas.map(l=>`<tr><td>${esc(l.concepto)}</td><td class="num">${eur(l.importe)}</td></tr>`).join("")}${k.dto?`<tr><td>Descuento</td><td class="num">−${eur(k.dto)}</td></tr>`:""}<tr><td>IVA ${k.ivaP}%${t.spa?" (incluido)":""}</td><td class="num">${eur(k.iva)}</td></tr><tr><td><b>Total</b></td><td class="num"><b>${eur(k.total)}</b></td></tr></table>
     <div class="lb" style="margin-top:8px">Coste materiales aprox. ${eur(k.coste)}${k.gastos?` · Gastos del taller ${eur(k.gastos)}`:""} · Margen ${eur(k.margen)}</div>
    </div>
    <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><span class="lb">Cobros</span><span>Cobrado <b>${eur(k.cobrado)}</b> · Pendiente <b>${eur(k.pendiente)}</b></span></div>
     <div class="list" style="margin-top:8px">${(t.pagos||[]).map((p,i)=>`<div class="it" style="cursor:default"><div class="m"><b>${eur(p.importe)} · ${esc(p.concepto||"Pago")}</b><span>${fd(p.fecha)} · ${esc(p.metodo||"")}</span></div><button class="del" onclick="delPago('${id}',${i})">×</button></div>`).join("")}</div>
     <form class="row" style="margin-top:10px" onsubmit="addPago(event,'${id}')"><input class="in" style="width:110px" name="importe" placeholder="Importe €" inputmode="decimal" required value="${k.pendiente?k.pendiente.toFixed(2):""}"><select class="in" style="width:140px" name="concepto">${opts(["Señal","Pago final","Pago completo"])}</select><select class="in" style="width:140px" name="metodo">${opts(METODOS)}</select><input class="in" style="width:150px" type="date" name="fecha" value="${today()}"><button class="btn s">Añadir cobro</button></form>
    </div>
+   ${t.spa?spaFicha(t):""}
    <div class="card" style="margin-top:14px"><span class="lb">Checklist</span><div class="grid g2" style="margin-top:8px;gap:6px">${chk.map(([kk,l])=>`<label class="ck"><input type="checkbox" ${t[kk]?"checked":""} onchange="toggleChk('${id}','${kk}',this.checked)"> ${l}</label>`).join("")}</div></div>
    <div class="card" style="margin-top:14px"><span class="lb">Documentos</span>
     <div class="list" style="margin:8px 0">${docs.map(d=>`<div class="it" onclick="printDoc('${d.id}')"><span class="tag ${d.tipo==="factura"?"t-confirmado":"t-presupuesto"}">${d.tipo==="factura"?"Factura":"Presupuesto"}</span><div class="m"><b>${esc(d.numero)}</b><span>${fd(d.fecha)} · ${eur(d.total)}</span></div></div>`).join("")||`<p class="empty">Aún no hay documentos.</p>`}</div>
@@ -451,17 +486,89 @@ async function setEstado(id,e){const t=D.taller.find(x=>x.id===id);t.estado=e;if
 async function toggleChk(id,k,v){const t=D.taller.find(x=>x.id===id);t[k]=v;await save("taller",t)}
 async function addPago(e,id){e.preventDefault();const f=readForm(e.target);const t=D.taller.find(x=>x.id===id);(t.pagos=t.pagos||[]).push(f);await save("taller",t);toast("Cobro añadido");render();openTaller(id)}
 async function delPago(id,i){if(!confirm("¿Borrar este cobro?"))return;const t=D.taller.find(x=>x.id===id);t.pagos.splice(i,1);await save("taller",t);render();openTaller(id)}
-async function dupTaller(id){const t=structuredClone(D.taller.find(x=>x.id===id));delete t.id;t.estado="lead";t.fecha="";t.pagos=[];["chkMaterial","chkConfirmacion","chkRecordatorio","chkResena","chkFotos","presuFecha"].forEach(k=>delete t[k]);await save("taller",t);toast("Duplicado");editTaller(t.id)}
+async function dupTaller(id){const t=structuredClone(D.taller.find(x=>x.id===id));delete t.id;t.estado="lead";t.fecha="";t.pagos=[];["chkMaterial","chkConfirmacion","chkRecordatorio","chkResena","chkFotos","chkAlergias","presuFecha","mat"].forEach(k=>delete t[k]);await save("taller",t);toast("Duplicado");editTaller(t.id)}
+
+/* ---------------- FIESTAS SPA ---------------- */
+let SF="activas";
+function vFiestas(){
+  const all=D.taller.filter(t=>t.spa);const ym=today().slice(0,7);
+  const act=t=>!["realizado","perdido"].includes(t.estado);
+  const l=all.filter(t=>SF==="activas"?act(t):SF==="todas"||t.estado===SF).sort((a,b)=>(SF==="realizado"?-1:1)*String(a.fecha||"9").localeCompare(String(b.fecha||"9")));
+  const mes=all.filter(t=>t.fecha?.startsWith(ym)&&["confirmado","realizado"].includes(t.estado));
+  const ing=mes.reduce((a,t)=>a+calc(t).base,0);const cos=mes.reduce((a,t)=>a+calc(t).coste,0);
+  const gas=D.gasto.filter(g=>gastoSpa(g)&&g.fecha?.startsWith(ym)).reduce((a,g)=>a+num(g.importe),0);
+  const prox=all.filter(t=>t.estado==="confirmado"&&t.fecha>=today()).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const pend=all.filter(t=>["confirmado","realizado"].includes(t.estado)).reduce((a,t)=>a+calc(t).pendiente,0);
+  return ph("Fiestas spa","Cumpleaños y fiestas, con sus cuentas aparte de los talleres.",`<button class="btn" onclick="editFiesta()">+ Nueva fiesta</button><button class="btn o" onclick="editGasto(null,null,true)">+ Gasto</button>`)+
+  `<div class="grid g4">
+    <div class="card kpi"><span class="lb">Próxima fiesta</span><div class="v">${prox[0]?fd(prox[0].fecha,{day:"numeric",month:"short"}):"—"}</div><div class="s">${prox.length} confirmada${prox.length===1?"":"s"}</div></div>
+    <div class="card kpi"><span class="lb">Ingresos del mes</span><div class="v">${eur(ing)}</div><div class="s">${mes.length} fiesta${mes.length===1?"":"s"}, sin IVA</div></div>
+    <div class="card kpi"><span class="lb">Beneficio del mes</span><div class="v">${eur(ing-cos-gas)}</div><div class="s">Ingresos − material − gastos</div></div>
+    <div class="card kpi"><span class="lb">Por cobrar</span><div class="v">${eur(pend)}</div><div class="s">Confirmadas y hechas</div></div>
+  </div>
+  <div class="filters" style="margin-top:18px"><div class="chips">${[["activas","En curso"],...ESTADOS,["todas","Todas"]].map(([v,n])=>`<button class="chip ${SF===v?"on":""}" onclick="SF='${v}';render()">${n} <small>${all.filter(t=>v==="activas"?act(t):v==="todas"||t.estado===v).length}</small></button>`).join("")}</div></div>
+  <div class="card tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Fiesta</th><th class="hide-m">Pers.</th><th>Estado</th><th class="num">Total</th><th class="hide-m">Cobro</th></tr></thead><tbody>
+  ${l.map(t=>`<tr class="cl" onclick="openTaller('${t.id}')"><td>${t.fecha?fd(t.fecha,{day:"numeric",month:"short"}):"—"}${t.hora?`<br><small>${esc(t.hora)}</small>`:""}</td><td><b>${esc(cliente(t.clienteId)?.nombre||"—")}</b>${t.cumple||t.edad?`<br><small>${esc([t.cumple,t.edad?t.edad+" años":""].filter(Boolean).join(" · "))}</small>`:""}</td><td>${esc(tallerName(t))}</td><td class="hide-m">${esc(t.personas||"")}</td><td>${stTag(t.estado)}</td><td class="num">${eur(calc(t).total)}</td><td class="hide-m">${payTag(t)}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">No hay fiestas aquí. Crea la primera con «+ Nueva fiesta».</td></tr>`}
+  </tbody></table></div>
+  <div class="ph" style="margin:28px 0 12px"><h2 style="font-size:1.7rem">Opciones y precios</h2><button class="btn s o" onclick="editSpaAj()">Editar precios y material</button></div>
+  <div class="grid g3">${SPA.map(([c,n,ed])=>{const o=AJ.spa.opciones[c];return `<div class="card spa-o"><span class="lb">${ed}</span><h2 style="margin:0">${n}</h2><div class="pr">${num(o.precio)?eur(o.precio):"Sin precio"}</div><div style="font-size:.85rem;color:var(--muted)">${num(o.precio)?"por persona · ":""}${durTxt(o.duracion)}${num(o.coste)?` · material ${eur(o.coste)}`:""}</div></div>`}).join("")}</div>`;
+}
+function durTxt(d){const m=Math.round(num(d)*60);return m?`${Math.floor(m/60)} h${m%60?" "+m%60:""}`:""}
+function editFiesta(id,clienteId){
+  const t=id?structuredClone(D.taller.find(x=>x.id===id)):{spa:"spa",estado:"lead",ocasion:"Cumpleaños infantil",talleres:[],clienteId:clienteId||"",personas:"",extras:[],pagos:[],equipo:AJ.equipo.includes("Laura")?["Laura"]:[],iva:"",origen:"",precioPersona:AJ.spa.opciones.spa.precio,duracion:AJ.spa.opciones.spa.duracion};
+  t.extras=t.extras||[];window._T=t;
+  openDr(id?"Editar fiesta":"Nueva fiesta spa",`<form class="f" id="tf" onsubmit="saveTaller(event)">
+   <div class="two"><label class="fl">Cliente (quien reserva)<select name="clienteId" required>${opts(D.cliente.map(c=>[c.id,c.nombre]).sort((a,b)=>a[1].localeCompare(b[1])),t.clienteId,"Elige cliente…")}</select></label>
+   <label class="fl">&nbsp;<button type="button" class="btn o" onclick="quickCliente()">+ Cliente nuevo</button></label></div>
+   ${qcHTML("particular")}
+   <div class="three"><label class="fl">Cumpleañera<input name="cumple" value="${esc(t.cumple)}"></label><label class="fl">Años<input name="edad" inputmode="numeric" value="${esc(t.edad)}"></label><label class="fl">Estado<select name="estado">${opts(ESTADOS,t.estado)}</select></label></div>
+   <div class="sec">Fiesta</div>
+   <div class="three"><label class="fl">Opción<select name="spa" onchange="spaOpt(this.value)">${opts(SPA.map(x=>[x[0],x[1]+" ("+x[2].toLowerCase()+")"]),t.spa)}</select></label><label class="fl">Ocasión<select name="ocasion">${opts(OCASIONES,t.ocasion,"—")}</select></label><label class="fl">Origen<select name="origen">${opts(ORIGENES,t.origen,"—")}</select></label></div>
+   <div class="sec">Fecha y lugar</div>
+   <div class="three"><label class="fl">Fecha<input type="date" name="fecha" value="${esc(t.fecha)}"></label><label class="fl">Hora<input type="time" name="hora" value="${esc(t.hora)}"></label><label class="fl">Duración (h)<input name="duracion" id="s-dur" inputmode="decimal" value="${esc(t.duracion)}"></label></div>
+   <div class="two"><label class="fl">Lugar<input name="lugar" value="${esc(t.lugar)}" placeholder="Casa, local…"></label><label class="fl">Dirección<input name="direccion" value="${esc(t.direccion)}"></label></div>
+   <div class="row">${AJ.equipo.map(p=>`<label class="ck"><input type="checkbox" name="equipo" data-multi="1" value="${esc(p)}" ${t.equipo?.includes(p)?"checked":""}> ${esc(p)}</label>`).join("")}</div>
+   <label class="fl">Alergias o pieles sensibles<input name="alergias" value="${esc(t.alergias)}"></label>
+   <div class="sec">Precio (IVA incluido)</div>
+   <div class="two"><label class="fl">Personas<input name="personas" inputmode="numeric" value="${esc(t.personas)}" oninput="updTot()"></label><label class="fl">Precio por persona (€)<input name="precioPersona" id="t-pp" inputmode="decimal" value="${esc(t.precioPersona)}" oninput="updTot()"></label></div>
+   <div class="two"><label class="fl">Descuento (€)<input name="descuento" inputmode="decimal" value="${esc(t.descuento)}" oninput="updTot()"></label><label class="fl">IVA (%)<input name="iva" inputmode="decimal" value="${esc(t.iva)}" placeholder="${AJ.iva}" oninput="updTot()"></label></div>
+   ${num(AJ.spa.minimo)?`<p class="empty" style="margin:0">Si son menos de ${esc(AJ.spa.minimo)}, se cobra el mínimo de ${esc(AJ.spa.minimo)}.</p>`:""}
+   <div class="lines" id="t-ex"></div>
+   <div class="row"><select class="in" id="t-addex" style="max-width:280px"><option value="">+ Añadir extra…</option>${AJ.spa.extras.map((x,i)=>`<option value="${i}">${esc(x.nombre)}</option>`).join("")}<option value="otro">Otro extra…</option></select></div>
+   <div class="tot" id="t-tot"></div>
+   <label class="fl">Notas<textarea name="notas">${esc(t.notas)}</textarea></label>
+   <div class="row" style="justify-content:space-between"><button class="btn" type="submit">Guardar</button>${id?`<button type="button" class="btn o" style="color:var(--red);border-color:var(--red)" onclick="delTaller('${id}')">Eliminar</button>`:""}</div>
+  </form>`);
+  $("#t-addex").onchange=e=>{const v=e.target.value;if(v==="")return;window._T.extras.push(v==="otro"?{nombre:"",modo:"fijo",precio:0,cant:1}:{...AJ.spa.extras[v],cant:1});e.target.value="";drawEx()};
+  drawEx();
+}
+function spaOpt(c){const o=AJ.spa.opciones[c];$("#t-pp").value=num(o.precio)||"";$("#s-dur").value=o.duracion||"";const oc=$("#tf select[name=ocasion]");if(c==="amigas"&&oc.value==="Cumpleaños infantil")oc.value="Cumpleaños de adultos";else if(c!=="amigas"&&oc.value==="Cumpleaños de adultos")oc.value="Cumpleaños infantil";updTot()}
+function spaMat(t){const n=num(t.personas);return String(AJ.spa.opciones[t.spa]?.material||"").split("\n").map(x=>x.trim()).filter(Boolean).map(x=>x.endsWith("*")?{k:x.slice(0,-1).trim(),n:n||"?"}:{k:x})}
+function spaFicha(t){const m=spaMat(t);const ok=t.mat||[];
+  return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><span class="lb">Material para llevar</span><span class="lb" id="s-mc">${m.filter(x=>ok.includes(x.k)).length} de ${m.length}</span></div><div class="mat">${m.map((x,i)=>`<label class="ck"><input type="checkbox" ${ok.includes(x.k)?"checked":""} onchange="spaTog('${t.id}',${i},this.checked)"> <span>${x.n?`<b>${x.n}</b> × `:""}${esc(x.k)}</span></label>`).join("")}</div></div>
+   <div class="card" style="margin-top:14px"><span class="lb">Guion de la fiesta</span><ol class="pasos">${(SPAN[t.spa]?.[3]||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`}
+async function spaTog(id,i,on){const t=D.taller.find(x=>x.id===id);const m=spaMat(t);const k=m[i].k;t.mat=(t.mat||[]).filter(x=>x!==k);if(on)t.mat.push(k);$("#s-mc").textContent=`${m.filter(x=>t.mat.includes(x.k)).length} de ${m.length}`;await save("taller",t)}
+function editSpaAj(){const a=AJ.spa;
+  openDr("Precios y material spa",`<form class="f" onsubmit="saveSpaAj(event)">
+   <p class="empty" style="margin:0">Precio por persona con IVA incluido. Los cambios valen para las fiestas nuevas; las ya creadas conservan su precio.</p>
+   ${SPA.map(([c,n])=>{const o=a.opciones[c];return `<div class="card f"><h2 style="margin:0">${n}</h2><div class="three"><label class="fl">Precio (€)<input name="${c}_precio" inputmode="decimal" value="${num(o.precio)?esc(o.precio):""}"></label><label class="fl">Coste material (€)<input name="${c}_coste" inputmode="decimal" value="${num(o.coste)?esc(o.coste):""}"></label><label class="fl">Duración (h)<input name="${c}_duracion" inputmode="decimal" value="${esc(o.duracion)}"></label></div><label class="fl">Material: una cosa por línea, con * al final si es una por persona<textarea name="${c}_material" style="min-height:130px">${esc(o.material)}</textarea></label></div>`}).join("")}
+   <div class="card f"><h2 style="margin:0">Extras</h2>${a.extras.map((x,i)=>`<label class="fl">${esc(x.nombre)} (${x.modo==="persona"?"€ por persona":"€ precio fijo"})<input name="ex_${i}" inputmode="decimal" value="${num(x.precio)?esc(x.precio):""}"></label>`).join("")}<label class="fl">Mínimo de personas que se cobra<input name="minimo" inputmode="numeric" value="${esc(a.minimo)}"></label></div>
+   <div class="row"><button class="btn">Guardar</button></div></form>`)}
+async function saveSpaAj(e){e.preventDefault();const f=readForm(e.target);const a=structuredClone(AJ);
+  SPA.forEach(([c])=>{a.spa.opciones[c]={precio:num(f[c+"_precio"]),coste:num(f[c+"_coste"]),duracion:f[c+"_duracion"],material:f[c+"_material"]}});
+  a.spa.extras.forEach((x,i)=>x.precio=num(f["ex_"+i]));a.spa.minimo=num(f.minimo);
+  try{await saveAj(a)}catch(err){return}closeDr();render()}
 
 /* ---------------- MENSAJES ---------------- */
 function fillTpl(txt,t){const c=cliente(t.clienteId)||{};const k=calc(t);const first=(c.contacto||c.nombre||"").split(" ")[0];
   return txt.replace(/\{nombre\}/g,first).replace(/\{taller\}/g,tallerName(t).toLowerCase()).replace(/\{fecha\}/g,t.fecha?fd(t.fecha,{weekday:"long",day:"numeric",month:"long"}):"día por confirmar").replace(/\{hora\}/g,t.hora||"").replace(/\{lugar\}/g,t.lugar||"").replace(/\{personas\}/g,t.personas||"").replace(/\{total\}/g,eur(k.total))}
+function tpls(t){return t.spa?[...SPA_MSG,...AJ.plantillas]:AJ.plantillas}
 function msgPick(id,how){const t=D.taller.find(x=>x.id===id);
-  openDr("Enviar mensaje",`<p class="empty">Elige una plantilla, revisa el texto y envía.</p><div class="list">${AJ.plantillas.map((p,i)=>`<div class="it" onclick="msgEdit('${id}','${how}',${i})"><div class="m"><b>${esc(p.nombre)}</b><span>${esc(fillTpl(p.texto,t)).slice(0,110)}…</span></div></div>`).join("")}<div class="it" onclick="msgEdit('${id}','${how}',-1)"><div class="m"><b>Mensaje libre</b></div></div></div><p><button class="btn o s" onclick="openTaller('${id}')">← Volver</button></p>`)}
-function msgEdit(id,how,i){const t=D.taller.find(x=>x.id===id);const txt=i>=0?fillTpl(AJ.plantillas[i].texto,t):"";
+  openDr("Enviar mensaje",`<p class="empty">Elige una plantilla, revisa el texto y envía.</p><div class="list">${tpls(t).map((p,i)=>`<div class="it" onclick="msgEdit('${id}','${how}',${i})"><div class="m"><b>${esc(p.nombre)}</b><span>${esc(fillTpl(p.texto,t)).slice(0,110)}…</span></div></div>`).join("")}<div class="it" onclick="msgEdit('${id}','${how}',-1)"><div class="m"><b>Mensaje libre</b></div></div></div><p><button class="btn o s" onclick="openTaller('${id}')">← Volver</button></p>`)}
+function msgEdit(id,how,i){const t=D.taller.find(x=>x.id===id);const txt=i>=0?fillTpl(tpls(t)[i].texto,t):"";
   openDr("Enviar mensaje",`<div class="f"><textarea id="m-txt" style="min-height:200px">${esc(txt)}</textarea><div class="row"><button class="btn ${how==="wa"?"g":""}" onclick="msgSend('${id}','${how}')">${how==="wa"?"Abrir WhatsApp":"Abrir email"}</button><button class="btn o" onclick="navigator.clipboard.writeText(val('m-txt'));toast('Copiado')">Copiar</button><button class="btn o" onclick="msgPick('${id}','${how}')">← Plantillas</button></div></div>`)}
 function msgSend(id,how){const t=D.taller.find(x=>x.id===id);const c=cliente(t.clienteId)||{};const txt=$("#m-txt").value;
-  if(how==="wa")window.open(`https://wa.me/${phoneIntl(c.telefono)}?text=${encodeURIComponent(txt)}`,"_blank");else location.href=`mailto:${c.email}?subject=${encodeURIComponent("Lannex Lab · Taller de "+tallerName(t).toLowerCase())}&body=${encodeURIComponent(txt)}`;
+  if(how==="wa")window.open(`https://wa.me/${phoneIntl(c.telefono)}?text=${encodeURIComponent(txt)}`,"_blank");else location.href=`mailto:${c.email}?subject=${encodeURIComponent("Lannex Lab · "+(t.spa?"Fiesta spa":"Taller de "+tallerName(t).toLowerCase()))}&body=${encodeURIComponent(txt)}`;
   if(!c.historial)c.historial=[];c.historial.unshift({fecha:today(),texto:(how==="wa"?"WhatsApp: ":"Email: ")+txt.slice(0,140)});save("cliente",c)}
 
 /* ---------------- DOCUMENTOS ---------------- */
@@ -470,7 +577,7 @@ async function makeDoc(id,tipo){const t=D.taller.find(x=>x.id===id);const c=clie
   if(!t.clienteId){toast("El taller no tiene cliente");return}
   if(tipo==="factura"&&(!c.nif&&c.tipo!=="particular")&&!confirm("Este cliente no tiene NIF/CIF. ¿Crear la factura igualmente?"))return;
   const d={tipo,numero:nextNum(tipo),fecha:today(),tallerId:id,clienteId:t.clienteId,cliente:{nombre:c.razon||c.nombre,nif:c.nif||"",direccion:c.direccion||"",email:c.email||"",telefono:c.telefono||""},
-    detalle:`${tallerName(t)}${t.fecha?" · "+fd(t.fecha,{day:"numeric",month:"long",year:"numeric"}):""}${t.lugar?" · "+t.lugar:""}`,lineas:k.lineas,descuento:k.dto,base:k.base,ivaP:k.ivaP,iva:k.iva,total:k.total,nota:tipo==="factura"?AJ.notaFactura:AJ.notaPresupuesto,emisor:structuredClone(AJ.empresa),validez:AJ.validez};
+    detalle:`${tallerName(t)}${t.fecha?" · "+fd(t.fecha,{day:"numeric",month:"long",year:"numeric"}):""}${t.lugar?" · "+t.lugar:""}`,lineas:k.lineas,descuento:k.dto,base:k.base,ivaP:k.ivaP,iva:k.iva,total:k.total,nota:tipo==="factura"?AJ.notaFactura:t.spa?SPA_NOTA:AJ.notaPresupuesto,ivaIncl:!!t.spa,emisor:structuredClone(AJ.empresa),validez:AJ.validez};
   await save("doc",d);
   if(tipo==="presupuesto"&&["lead"].includes(t.estado)){t.estado="presupuesto";t.presuFecha=today();await save("taller",t)}
   toast((tipo==="factura"?"Factura ":"Presupuesto ")+d.numero+" creado");renderNav();render();printDoc(d.id)}
@@ -480,7 +587,7 @@ function docHTML(d){const e=d.emisor||AJ.empresa;
    <div class="who"><div><div class="lb">Emisor</div><b>${esc(e.titular||e.nombre)}</b>${e.titular?`<div>${esc(e.nombre)}</div>`:""}${e.nif?`<div>NIF: ${esc(e.nif)}</div>`:""}${e.direccion?`<div>${esc(e.direccion)}</div>`:""}<div>${esc(e.email)} · ${esc(e.telefono)}</div></div>
    <div><div class="lb">Cliente</div><b>${esc(d.cliente.nombre)}</b>${d.cliente.nif?`<div>NIF/CIF: ${esc(d.cliente.nif)}</div>`:""}${d.cliente.direccion?`<div>${esc(d.cliente.direccion)}</div>`:""}${d.cliente.email?`<div>${esc(d.cliente.email)}</div>`:""}</div></div>
    <div style="margin-bottom:8px"><b>Concepto:</b> ${esc(d.detalle)}</div>
-   <table><thead><tr><th>Descripción</th><th class="num">Importe</th></tr></thead><tbody>${d.lineas.map(l=>`<tr><td>${esc(l.concepto)}</td><td class="num">${eur(l.importe)}</td></tr>`).join("")}</tbody></table>
+   <table><thead><tr><th>Descripción</th><th class="num">Importe${d.ivaIncl?" (IVA incl.)":""}</th></tr></thead><tbody>${d.lineas.map(l=>`<tr><td>${esc(l.concepto)}</td><td class="num">${eur(l.importe)}</td></tr>`).join("")}</tbody></table>
    <div class="tt">${d.descuento?`<div><span>Descuento</span><span>−${eur(d.descuento)}</span></div>`:""}<div><span>Base imponible</span><span>${eur(d.base)}</span></div><div><span>IVA ${d.ivaP}%</span><span>${eur(d.iva)}</span></div><div class="g"><span>Total</span><span>${eur(d.total)}</span></div></div>
    ${d.tipo==="factura"&&e.iban?`<div class="nt"><b>Forma de pago:</b> transferencia a ${esc(e.iban)}</div>`:""}
    <div class="nt">${esc(d.nota||"")}</div><div class="nt" style="margin-top:30px;text-align:center;color:#888">${esc(e.web)} · ${esc(e.email)} · ${esc(e.telefono)}</div></div>`}
@@ -502,7 +609,7 @@ function vCal(){const [y,m]=CM.split("-").map(Number);const first=new Date(y,m-1
   const col={lead:"var(--blue2)",presupuesto:"var(--amber2)",confirmado:"var(--sage2)",realizado:"#1B1A21",perdido:"var(--red2)"};
   return ph(first.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase()),"Talleres y seguimientos del mes.",`<button class="btn o" onclick="shiftM(-1)">←</button><button class="btn o" onclick="CM=today().slice(0,7);render()">Hoy</button><button class="btn o" onclick="shiftM(1)">→</button>`)+
   `<div class="cal">${["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(d=>`<div class="dh">${d}</div>`).join("")}${days.map(d=>{const s=ds(d);
-   const ev=D.taller.filter(t=>t.fecha===s&&t.estado!=="perdido").map(t=>`<span class="ev" style="background:${col[t.estado]};${t.estado==="realizado"?"color:#fff":""}" onclick="openTaller('${t.id}')">${esc(t.hora||"")} ${esc(cliente(t.clienteId)?.nombre||"")}</span>`).join("")+D.tarea.filter(x=>x.fecha===s&&!x.hecho).map(x=>`<span class="ev" style="border:1px dashed var(--line)" onclick="editTarea('${x.id}')">✓ ${esc(x.titulo)}</span>`).join("");
+   const ev=D.taller.filter(t=>t.fecha===s&&t.estado!=="perdido").map(t=>`<span class="ev" style="background:${col[t.estado]};${t.estado==="realizado"?"color:#fff":""}" onclick="openTaller('${t.id}')">${t.spa?"✿ ":""}${esc(t.hora||"")} ${esc(cliente(t.clienteId)?.nombre||"")}</span>`).join("")+D.tarea.filter(x=>x.fecha===s&&!x.hecho).map(x=>`<span class="ev" style="border:1px dashed var(--line)" onclick="editTarea('${x.id}')">✓ ${esc(x.titulo)}</span>`).join("");
    return `<div class="d ${d.getMonth()!==m-1?"out":""} ${s===today()?"today":""}"><span class="n">${d.getDate()}</span>${ev}</div>`}).join("")}</div>`}
 function shiftM(n){const [y,m]=CM.split("-").map(Number);const d=new Date(y,m-1+n,1);CM=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");render()}
 
@@ -551,18 +658,19 @@ async function doneTarea(id){const x=D.tarea.find(t=>t.id===id);x.hecho=!x.hecho
 async function delTarea(id){await del("tarea",id);closeDr();renderNav();render()}
 
 /* ---------------- FINANZAS ---------------- */
-let FP={tipo:"mes",v:today().slice(0,7)};
+let FP={tipo:"mes",v:today().slice(0,7),de:"talleres"};
+function inDe(spa){return FP.de==="todo"||(FP.de==="spa")===!!spa}
 function inPeriod(d){if(!d)return false;if(FP.tipo==="mes")return d.startsWith(FP.v);if(FP.tipo==="año")return d.startsWith(FP.v.slice(0,4));if(FP.tipo==="trim"){const [y,m]=FP.v.split("-").map(Number);const q=Math.floor((m-1)/3);const dm=Number(d.slice(5,7));return d.startsWith(y+"-")&&Math.floor((dm-1)/3)===q}return true}
 function vFin(){
-  const ts=D.taller.filter(t=>["confirmado","realizado"].includes(t.estado)&&inPeriod(t.fecha));
+  const ts=D.taller.filter(t=>inDe(t.spa)&&["confirmado","realizado"].includes(t.estado)&&inPeriod(t.fecha));
   const ing=ts.reduce((a,t)=>a+calc(t).base,0);const ivaR=ts.reduce((a,t)=>a+calc(t).iva,0);const coste=ts.reduce((a,t)=>a+calc(t).coste,0);
-  const gs=D.gasto.filter(g=>inPeriod(g.fecha)).sort((a,b)=>b.fecha.localeCompare(a.fecha));const gas=gs.reduce((a,g)=>a+num(g.importe),0);
-  const cob=D.taller.flatMap(t=>(t.pagos||[]).map(p=>({...p,t}))).filter(p=>inPeriod(p.fecha));const cobT=cob.reduce((a,p)=>a+num(p.importe),0);
+  const gs=D.gasto.filter(g=>inDe(gastoSpa(g))&&inPeriod(g.fecha)).sort((a,b)=>b.fecha.localeCompare(a.fecha));const gas=gs.reduce((a,g)=>a+num(g.importe),0);
+  const cob=D.taller.filter(t=>inDe(t.spa)).flatMap(t=>(t.pagos||[]).map(p=>({...p,t}))).filter(p=>inPeriod(p.fecha));const cobT=cob.reduce((a,p)=>a+num(p.importe),0);
   const porCat={};gs.forEach(g=>porCat[g.categoria||"Otros"]=(porCat[g.categoria||"Otros"]||0)+num(g.importe));
-  const adel={};D.gasto.filter(g=>g.pagadoPor&&g.pagadoPor!=="Empresa"&&!g.reembolsado).forEach(g=>adel[g.pagadoPor]=(adel[g.pagadoPor]||0)+num(g.importe));
-  const porTaller={};ts.forEach(t=>t.talleres?.forEach(c=>porTaller[c]=(porTaller[c]||0)+1));
-  const porOrigen={};D.taller.filter(t=>inPeriod(t.fecha)||inPeriod(t._upd?.slice(0,10))).forEach(t=>{const o=t.origen||cliente(t.clienteId)?.origen||"Sin indicar";porOrigen[o]=porOrigen[o]||{n:0,ok:0};porOrigen[o].n++;if(["confirmado","realizado"].includes(t.estado))porOrigen[o].ok++});
-  const sel=`<select class="in" style="width:auto" onchange="FP.tipo=this.value;render()">${opts([["mes","Mes"],["trim","Trimestre"],["año","Año"],["todo","Todo"]],FP.tipo)}</select>${FP.tipo!=="todo"?`<input class="in" style="width:auto" type="month" value="${FP.v}" onchange="FP.v=this.value;render()">`:""}`;
+  const adel={};D.gasto.filter(g=>inDe(gastoSpa(g))&&g.pagadoPor&&g.pagadoPor!=="Empresa"&&!g.reembolsado).forEach(g=>adel[g.pagadoPor]=(adel[g.pagadoPor]||0)+num(g.importe));
+  const porTaller={};ts.forEach(t=>(t.spa?[tallerName(t)]:(t.talleres||[]).map(c=>TNAME[c])).forEach(c=>porTaller[c]=(porTaller[c]||0)+1));
+  const porOrigen={};D.taller.filter(t=>inDe(t.spa)&&(inPeriod(t.fecha)||inPeriod(t._upd?.slice(0,10)))).forEach(t=>{const o=t.origen||cliente(t.clienteId)?.origen||"Sin indicar";porOrigen[o]=porOrigen[o]||{n:0,ok:0};porOrigen[o].n++;if(["confirmado","realizado"].includes(t.estado))porOrigen[o].ok++});
+  const sel=`<select class="in" style="width:auto" aria-label="Qué cuentas" onchange="FP.de=this.value;render()">${opts([["talleres","Solo talleres"],["spa","Solo fiestas spa"],["todo","Todo junto"]],FP.de)}</select><select class="in" style="width:auto" onchange="FP.tipo=this.value;render()">${opts([["mes","Mes"],["trim","Trimestre"],["año","Año"],["todo","Todo"]],FP.tipo)}</select>${FP.tipo!=="todo"?`<input class="in" style="width:auto" type="month" value="${FP.v}" onchange="FP.v=this.value;render()">`:""}`;
   return ph("Finanzas","Ingresos sin IVA por fecha del taller (confirmados y realizados).",sel+`<button class="btn o" onclick="exportCSV()">Exportar CSV</button><button class="btn" onclick="editGasto()">+ Gasto</button>`)+
   `<div class="grid g4"><div class="card kpi"><span class="lb">Ingresos</span><div class="v">${eur(ing)}</div><div class="s">${ts.length} talleres · IVA repercutido ${eur(ivaR)}</div></div>
    <div class="card kpi"><span class="lb">Gastos</span><div class="v">${eur(gas)}</div><div class="s">${gs.length} apuntes</div></div>
@@ -570,24 +678,25 @@ function vFin(){
    <div class="card kpi"><span class="lb">Resultado</span><div class="v" style="color:${ing-gas>=0?"var(--sage)":"var(--red)"}">${eur(ing-gas)}</div><div class="s">Ingresos − gastos · Cobrado en el periodo ${eur(cobT)}</div></div></div>
   <div class="grid g3" style="margin-top:14px">
    <div class="card"><h2>Gastos por categoría</h2>${Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${gas?v/gas*100:0}%"></i></div></div>`).join("")||`<p class="empty">Sin gastos.</p>`}</div>
-   <div class="card"><h2>Talleres más vendidos</h2>${Object.entries(porTaller).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(TNAME[k])}</span><b>${v}</b></div>`).join("")||`<p class="empty">—</p>`}
+   <div class="card"><h2>Talleres más vendidos</h2>${Object.entries(porTaller).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(k)}</span><b>${v}</b></div>`).join("")||`<p class="empty">—</p>`}
     <h2 style="margin-top:16px">De dónde vienen</h2>${Object.entries(porOrigen).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(k)}</span><span>${v.n} contactos · <b>${v.ok} cerrados</b></span></div>`).join("")||`<p class="empty">—</p>`}</div>
    <div class="card"><h2>Gastos adelantados</h2><p class="empty" style="margin-top:-4px">Lo que alguien ha pagado de su bolsillo y falta devolver.</p>${Object.entries(adel).map(([k,v])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(k)}</span><b>${eur(v)}</b></div>`).join("")||`<p class="empty">Nada pendiente.</p>`}</div>
   </div>
   <div class="card tw" style="margin-top:14px"><h2>Gastos</h2><table><thead><tr><th>Fecha</th><th>Concepto</th><th class="hide-m">Categoría</th><th class="hide-m">Pagado por</th><th class="num">Importe</th></tr></thead><tbody>${gs.map(g=>`<tr class="cl" onclick="editGasto('${g.id}')"><td>${fd(g.fecha,{day:"numeric",month:"short"})}</td><td>${esc(g.concepto)}${g.tallerId?` <small class="lb">· taller</small>`:""}</td><td class="hide-m">${esc(g.categoria||"")}</td><td class="hide-m">${esc(g.pagadoPor||"")}${g.reembolsado?" ✓":""}</td><td class="num">${eur(g.importe)}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Sin gastos en este periodo.</td></tr>`}</tbody></table></div>`}
 function addGastoFor(tid){editGasto(null,tid)}
-function editGasto(id,tid){const g=id?D.gasto.find(x=>x.id===id):{fecha:today(),tallerId:tid||"",categoria:"Materiales",pagadoPor:"Empresa"};
+function editGasto(id,tid,spa){const g=id?D.gasto.find(x=>x.id===id):{fecha:today(),tallerId:tid||"",categoria:"Materiales",pagadoPor:"Empresa",spa:!!spa};
   openDr(id?"Editar gasto":"Nuevo gasto",`<form class="f" id="gf" onsubmit="saveGasto(event,'${id||""}')"><div class="two"><label class="fl">Concepto<input name="concepto" required value="${esc(g.concepto)}"></label><label class="fl">Importe (€, IVA incl.)<input name="importe" inputmode="decimal" required value="${esc(g.importe)}"></label></div>
    <div class="three"><label class="fl">Fecha<input type="date" name="fecha" value="${esc(g.fecha)}"></label><label class="fl">Categoría<select name="categoria">${opts(CAT_GASTO,g.categoria)}</select></label><label class="fl">Pagado por<select name="pagadoPor">${opts(["Empresa",...AJ.equipo],g.pagadoPor)}</select></label></div>
    <div class="two"><label class="fl">Proveedor<select name="proveedorId">${opts(D.proveedor.map(p=>[p.id,p.nombre]),g.proveedorId,"—")}</select></label><label class="fl">Taller (opcional)<select name="tallerId">${opts(D.taller.map(t=>[t.id,(cliente(t.clienteId)?.nombre||"")+" · "+(t.fecha?fd(t.fecha,{day:"numeric",month:"short"}):"")]),g.tallerId,"—")}</select></label></div>
+   <label class="ck"><input type="checkbox" name="spa" ${gastoSpa(g)?"checked":""}> Es de las fiestas spa</label>
    <label class="ck"><input type="checkbox" name="reembolsado" ${g.reembolsado?"checked":""}> Ya se le ha devuelto a quien lo pagó</label>
    <label class="fl">Notas<textarea name="notas">${esc(g.notas)}</textarea></label>
    <div class="row" style="justify-content:space-between"><button class="btn">Guardar</button>${id?`<button type="button" class="btn o" style="color:var(--red);border-color:var(--red)" onclick="delGasto('${id}')">Eliminar</button>`:""}</div></form>`)}
 async function saveGasto(e,id){e.preventDefault();const f=readForm($("#gf"));f.importe=String(num(f.importe));const g=id?{...D.gasto.find(x=>x.id===id),...f}:f;await save("gasto",g);closeDr();toast("Gasto guardado");render()}
 async function delGasto(id){if(!confirm("¿Eliminar gasto?"))return;await del("gasto",id);closeDr();render()}
 function exportCSV(){const rows=[["Tipo","Fecha","Concepto","Cliente/Proveedor","Base","IVA","Total"]];
-  D.taller.filter(t=>["confirmado","realizado"].includes(t.estado)&&inPeriod(t.fecha)).forEach(t=>{const c=calc(t);rows.push(["Ingreso",t.fecha,tallerName(t),cliente(t.clienteId)?.nombre||"",c.base.toFixed(2),c.iva.toFixed(2),c.total.toFixed(2)])});
-  D.gasto.filter(g=>inPeriod(g.fecha)).forEach(g=>rows.push(["Gasto",g.fecha,g.concepto,D.proveedor.find(p=>p.id===g.proveedorId)?.nombre||"","","",num(g.importe).toFixed(2)]));
+  D.taller.filter(t=>inDe(t.spa)&&["confirmado","realizado"].includes(t.estado)&&inPeriod(t.fecha)).forEach(t=>{const c=calc(t);rows.push(["Ingreso",t.fecha,tallerName(t),cliente(t.clienteId)?.nombre||"",c.base.toFixed(2),c.iva.toFixed(2),c.total.toFixed(2)])});
+  D.gasto.filter(g=>inDe(gastoSpa(g))&&inPeriod(g.fecha)).forEach(g=>rows.push(["Gasto",g.fecha,g.concepto,D.proveedor.find(p=>p.id===g.proveedorId)?.nombre||"","","",num(g.importe).toFixed(2)]));
   const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=`lannex-finanzas-${FP.tipo==="todo"?"todo":FP.v}.csv`;a.click()}
 
 /* ---------------- MATERIALES ---------------- */
