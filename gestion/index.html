@@ -379,7 +379,7 @@ function renderNav(){
   $("#tabs").innerHTML=t.map(([id,l])=>`<button class="${en===id?"on":""}" onclick="go('${id}')">${ico(id)}${l}</button>`).join("");
 }
 function vMas(){return ph("Más")+`<div class="mas">${[...NAV.slice(4),...NAV2].map(([id,l])=>`<button onclick="go('${id}')">${ico(id)}${l}</button>`).join("")}</div><p style="margin-top:24px;color:var(--muted)">${esc(USER)} · <a href="#" onclick="logout();return false">Cerrar sesión</a></p>`}
-function nuevo(){openDr("¿Qué quieres crear?",`<div class="mas"><button onclick="newTaller()">${ico("talleres")}Taller de perfumería</button><button onclick="editFiesta()">${ico("fiestas")}Fiesta spa</button><button onclick="newCliente()">${ico("clientes")}Cliente</button><button onclick="editGasto()">${ico("finanzas")}Gasto</button></div>`)}
+function nuevo(){openDr("¿Qué quieres crear?",`<div class="mas"><button onclick="newTaller()">${ico("talleres")}Taller de perfumería</button><button onclick="editFiesta()">${ico("fiestas")}Fiesta spa</button><button onclick="newCliente()">${ico("clientes")}Cliente</button><button onclick="FP.de='todo';nuevoCobro()">${ico("finanzas")}Cobro</button><button onclick="editGasto()">${ico("documentos")}Gasto</button></div>`)}
 function render(){const f={resumen:vResumen,talleres:vTalleres,fiestas:vFiestas,calendario:vCal,clientes:vClientes,mas:vMas,documentos:vDocs,calculadora:vCalc,finanzas:vFin,plantillas:vPlant,ajustes:vAj}[ROUTE];$("#main").innerHTML=(DEMO?`<div class="demo"><b>Modo prueba.</b> Los datos se guardan solo en este navegador. Cuando conectemos la base de datos, los tres veréis lo mismo desde cualquier dispositivo.</div>`:"")+f();if(ROUTE==="calculadora")cU()}
 function ph(t,p,acts){return `<div class="ph"><div><h1>${t}</h1>${p?`<p>${p}</p>`:""}</div><div class="row">${acts||""}</div></div>`}
 
@@ -673,7 +673,7 @@ async function doneTarea(id){const x=D.tarea.find(t=>t.id===id);x.hecho=!x.hecho
 async function delTarea(id){await del("tarea",id);closeDr();renderNav();render()}
 
 /* ---------------- FINANZAS ---------------- */
-let FP={tipo:"mes",v:today().slice(0,7),de:"talleres"};
+let FP={tipo:"mes",v:today().slice(0,7),de:"todo"};
 function inDe(spa){return FP.de==="todo"||(FP.de==="spa")===!!spa}
 function inPeriod(d){if(!d)return false;if(FP.tipo==="mes")return d.startsWith(FP.v);if(FP.tipo==="año")return d.startsWith(FP.v.slice(0,4));if(FP.tipo==="trim"){const [y,m]=FP.v.split("-").map(Number);const q=Math.floor((m-1)/3);const dm=Number(d.slice(5,7));return d.startsWith(y+"-")&&Math.floor((dm-1)/3)===q}return true}
 function vFin(){
@@ -681,17 +681,23 @@ function vFin(){
   const ing=ts.reduce((a,t)=>a+calc(t).base,0);const ivaR=ts.reduce((a,t)=>a+calc(t).iva,0);
   const gs=D.gasto.filter(g=>inDe(gastoSpa(g))&&inPeriod(g.fecha)).sort((a,b)=>b.fecha.localeCompare(a.fecha));const gas=gs.reduce((a,g)=>a+num(g.importe),0);
   const cob=D.taller.filter(t=>inDe(t.spa)).flatMap(t=>(t.pagos||[]).map(p=>({...p,t}))).filter(p=>inPeriod(p.fecha));const cobT=cob.reduce((a,p)=>a+num(p.importe),0);
+  const falta=D.taller.filter(t=>inDe(t.spa)&&["confirmado","realizado"].includes(t.estado)&&calc(t).pendiente>0.009).sort((a,b)=>String(a.fecha||"9").localeCompare(String(b.fecha||"9")));
   const porCat={};gs.forEach(g=>porCat[g.categoria||"Otros"]=(porCat[g.categoria||"Otros"]||0)+num(g.importe));
   const adel={};D.gasto.filter(g=>inDe(gastoSpa(g))&&g.pagadoPor&&g.pagadoPor!=="Empresa"&&!g.reembolsado).forEach(g=>adel[g.pagadoPor]=(adel[g.pagadoPor]||0)+num(g.importe));
   const porTaller={};ts.forEach(t=>(t.spa?[tallerName(t)]:(t.talleres||[]).map(c=>TNAME[c])).forEach(c=>porTaller[c]=(porTaller[c]||0)+1));
   const porOrigen={};D.taller.filter(t=>inDe(t.spa)&&(inPeriod(t.fecha)||inPeriod(t._upd?.slice(0,10)))).forEach(t=>{const o=t.origen||cliente(t.clienteId)?.origen||"Sin indicar";porOrigen[o]=porOrigen[o]||{n:0,ok:0};porOrigen[o].n++;if(["confirmado","realizado"].includes(t.estado))porOrigen[o].ok++});
-  const sel=`<select class="in" style="width:auto" aria-label="Qué cuentas" onchange="FP.de=this.value;render()">${opts([["talleres","Perfumería"],["spa","Fiestas spa"],["todo","Todo junto"]],FP.de)}</select><select class="in" style="width:auto" onchange="FP.tipo=this.value;render()">${opts([["mes","Mes"],["trim","Trimestre"],["año","Año"],["todo","Todo"]],FP.tipo)}</select>${FP.tipo!=="todo"?`<input class="in" style="width:auto" type="month" value="${FP.v}" onchange="FP.v=this.value;render()">`:""}`;
-  return ph("Cuentas","",sel+`<button class="btn o" onclick="exportCSV()">Exportar CSV</button><button class="btn" onclick="editGasto()">+ Gasto</button>`)+
-  `<div class="grid g3"><div class="card kpi"><span>Ingresos</span><div class="v">${eur(ing)}</div><div class="s">Cobrado ${eur(cobT)}</div></div>
+  const sel=`<select class="in" style="width:auto" onchange="FP.tipo=this.value;render()">${opts([["mes","Mes"],["trim","Trimestre"],["año","Año"],["todo","Todo"]],FP.tipo)}</select>${FP.tipo!=="todo"?`<input class="in" style="width:auto" type="month" value="${FP.v}" onchange="FP.v=this.value;render()">`:""}`;
+  return ph("Cuentas","",`<button class="btn" onclick="nuevoCobro()">+ Cobro</button><button class="btn o" onclick="editGasto(null,null,FP.de==='spa')">+ Gasto</button>`)+
+  `<div class="filters" style="justify-content:space-between"><div class="chips">${[["todo","Todo"],["talleres","Perfumería"],["spa","Fiestas spa"]].map(([v,n])=>`<button class="chip ${FP.de===v?"on":""}" onclick="FP.de='${v}';render()">${n}</button>`).join("")}</div><div class="row">${sel}</div></div>`+
+  `<div class="grid g4"><div class="card kpi"><span>Cobrado</span><div class="v">${eur(cobT)}</div></div>
    <div class="card kpi"><span>Gastos</span><div class="v">${eur(gas)}</div></div>
-   <div class="card kpi"><span>Beneficio</span><div class="v" style="color:${ing-gas>=0?"var(--sage)":"var(--red)"}">${eur(ing-gas)}</div><div class="s">Ingresos − gastos</div></div></div>
+   <div class="card kpi"><span>Beneficio</span><div class="v" style="color:${cobT-gas>=0?"var(--sage)":"var(--red)"}">${eur(cobT-gas)}</div><div class="s">Cobrado − gastos</div></div>
+   <div class="card kpi"><span>Por cobrar</span><div class="v">${eur(falta.reduce((a,t)=>a+calc(t).pendiente,0))}</div><div class="s">De todas las fechas</div></div></div>
+  ${falta.length?`<div class="card" style="margin-top:14px"><h2>Por cobrar</h2><div class="list">${falta.map(t=>`<div class="it" onclick="openTaller('${t.id}')"><div class="m"><b>${esc(cliente(t.clienteId)?.nombre||"Sin cliente")}</b><span>${esc(tallerName(t))}${t.fecha?" · "+fd(t.fecha,{day:"numeric",month:"short"}):""} · faltan ${eur(calc(t).pendiente)}</span></div><button class="btn s" onclick="event.stopPropagation();nuevoCobro('${t.id}')">Cobrar</button></div>`).join("")}</div></div>`:""}
+  <div class="card tw" style="margin-top:14px"><h2>Cobros</h2><table><thead><tr><th>Fecha</th><th>Cliente</th><th>De</th><th class="hide-m">Pago</th><th class="num">Importe</th></tr></thead><tbody>${cob.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>`<tr class="cl" onclick="openTaller('${p.t.id}')"><td>${fd(p.fecha,{day:"numeric",month:"short"})}</td><td>${esc(cliente(p.t.clienteId)?.nombre||"")}</td><td>${p.t.spa?"Fiesta spa":"Perfumería"}</td><td class="hide-m">${esc([p.concepto,p.metodo].filter(Boolean).join(" · "))}</td><td class="num">${eur(num(p.importe))}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Sin cobros en este periodo.</td></tr>`}</tbody></table></div>
   <div class="card tw" style="margin-top:14px"><h2>Gastos</h2><table><thead><tr><th>Fecha</th><th>Concepto</th><th class="hide-m">Categoría</th><th class="hide-m">Pagado por</th><th class="num">Importe</th></tr></thead><tbody>${gs.map(g=>`<tr class="cl" onclick="editGasto('${g.id}')"><td>${fd(g.fecha,{day:"numeric",month:"short"})}</td><td>${esc(g.concepto)}${g.tallerId?` <small class="lb">· taller</small>`:""}</td><td class="hide-m">${esc(g.categoria||"")}</td><td class="hide-m">${esc(g.pagadoPor||"")}${g.reembolsado?" ✓":""}</td><td class="num">${eur(g.importe)}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Sin gastos en este periodo.</td></tr>`}</tbody></table></div>
   <details class="mas-d" style="margin-top:22px"><summary>Ver más detalle</summary><div>
+  <div class="row" style="margin-bottom:14px"><button class="btn s o" onclick="exportCSV()">Descargar para Excel</button></div>
   <div class="grid g3" style="margin-top:14px">
    <div class="card"><h2>Gastos por categoría</h2>${Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${gas?v/gas*100:0}%"></i></div></div>`).join("")||`<p class="empty">Sin gastos.</p>`}</div>
    <div class="card"><h2>Talleres más vendidos</h2>${Object.entries(porTaller).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(k)}</span><b>${v}</b></div>`).join("")||`<p class="empty">—</p>`}
@@ -699,6 +705,16 @@ function vFin(){
    <div class="card"><h2>Gastos adelantados</h2><p class="empty" style="margin-top:-4px">Lo que alguien ha pagado de su bolsillo y falta devolver.</p>${Object.entries(adel).map(([k,v])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(k)}</span><b>${eur(v)}</b></div>`).join("")||`<p class="empty">Nada pendiente.</p>`}</div>
   </div>
   </div></details>`}
+function nuevoCobro(id){
+  const l=D.taller.filter(t=>t.estado!=="perdido"&&(t.id===id||inDe(t.spa))).sort((a,b)=>String(b.fecha||"").localeCompare(String(a.fecha||"")));
+  if(!l.length){toast(FP.de==="talleres"?"Crea antes el taller":"Crea antes la fiesta o el taller");return}
+  const falta=x=>{const t=D.taller.find(y=>y.id===x);const p=t?calc(t).pendiente:0;return p?p.toFixed(2).replace(".",","):""};window._falta=falta;
+  openDr("Nuevo cobro",`<form class="f" onsubmit="saveCobro(event)"><label class="fl">Fiesta o taller<select name="tid" required onchange="document.getElementById('cb-imp').value=_falta(this.value)">${opts(l.map(t=>[t.id,`${t.spa?"Fiesta spa":"Perfumería"} · ${cliente(t.clienteId)?.nombre||"Sin cliente"}${t.fecha?" · "+fd(t.fecha,{day:"numeric",month:"short"}):""}`]),id||"","Elige…")}</select></label>
+   <div class="two"><label class="fl">Importe (€)<input name="importe" id="cb-imp" inputmode="decimal" required value="${id?falta(id):""}"></label><label class="fl">Fecha<input type="date" name="fecha" required value="${today()}"></label></div>
+   <div class="two"><label class="fl">Concepto<select name="concepto">${opts(["Pago completo","Señal","Pago final"])}</select></label><label class="fl">Cómo ha pagado<select name="metodo">${opts(METODOS)}</select></label></div>
+   <div class="row"><button class="btn">Guardar cobro</button></div></form>`)}
+async function saveCobro(e){e.preventDefault();const {tid,...f}=readForm(e.target);f.importe=String(num(f.importe));if(!num(f.importe)){toast("Pon el importe");return}
+  const t=structuredClone(D.taller.find(x=>x.id===tid));t.pagos=[...(t.pagos||[]),f];try{await save("taller",t)}catch(err){return}closeDr();toast("Cobro guardado");render()}
 function addGastoFor(tid){editGasto(null,tid)}
 function editGasto(id,tid,spa){const g=id?D.gasto.find(x=>x.id===id):{fecha:today(),tallerId:tid||"",categoria:"Materiales",pagadoPor:"Empresa",spa:!!spa};
   openDr(id?"Editar gasto":"Nuevo gasto",`<form class="f" id="gf" onsubmit="saveGasto(event,'${id||""}')"><div class="two"><label class="fl">Concepto<input name="concepto" required value="${esc(g.concepto)}"></label><label class="fl">Importe (€)<input name="importe" inputmode="decimal" required value="${esc(g.importe)}"></label></div>
@@ -711,7 +727,7 @@ function editGasto(id,tid,spa){const g=id?D.gasto.find(x=>x.id===id):{fecha:toda
 async function saveGasto(e,id){e.preventDefault();const f=readForm($("#gf"));f.importe=String(num(f.importe));const g=id?{...D.gasto.find(x=>x.id===id),...f}:f;await save("gasto",g);closeDr();toast("Gasto guardado");render()}
 async function delGasto(id){if(!confirm("¿Eliminar gasto?"))return;await del("gasto",id);closeDr();render()}
 function exportCSV(){const rows=[["Tipo","Fecha","Concepto","Cliente/Proveedor",...(CON_IVA?["Base","IVA"]:[]),"Total"]];
-  D.taller.filter(t=>inDe(t.spa)&&["confirmado","realizado"].includes(t.estado)&&inPeriod(t.fecha)).forEach(t=>{const c=calc(t);rows.push(["Ingreso",t.fecha,tallerName(t),cliente(t.clienteId)?.nombre||"",...(CON_IVA?[c.base.toFixed(2),c.iva.toFixed(2)]:[]),c.total.toFixed(2)])});
+  D.taller.filter(t=>inDe(t.spa)).forEach(t=>(t.pagos||[]).filter(p=>inPeriod(p.fecha)).forEach(p=>rows.push(["Cobro",p.fecha,(t.spa?"Fiesta spa: ":"")+tallerName(t),cliente(t.clienteId)?.nombre||"",...(CON_IVA?["",""]:[]),num(p.importe).toFixed(2)])));
   D.gasto.filter(g=>inDe(gastoSpa(g))&&inPeriod(g.fecha)).forEach(g=>rows.push(["Gasto",g.fecha,g.concepto,D.proveedor.find(p=>p.id===g.proveedorId)?.nombre||"",...(CON_IVA?["",""]:[]),num(g.importe).toFixed(2)]));
   const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=`lannex-finanzas-${FP.tipo==="todo"?"todo":FP.v}.csv`;a.click()}
 
@@ -807,7 +823,7 @@ async function restore(file){if(!file)return;if(!confirm("Se añadirán o sobres
 
 /* ---------------- actualización automática ----------------
    Cambiar VERSION en cada publicación: quien tenga la página antigua la recarga sola. */
-const VERSION="2026-12-26-4";
+const VERSION="2026-12-26-5";
 async function checkVersion(){
   if(!location.protocol.startsWith("http")||$("#dr").classList.contains("open"))return;
   try{const t=await (await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"})).text();const v=(t.match(/const VERSION="([^"]+)"/)||[])[1];
